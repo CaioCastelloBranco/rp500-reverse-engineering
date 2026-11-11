@@ -161,29 +161,31 @@ Gate: the physical store and its per-slot layout are known.
 **This is the only experiment that can stop the project.** It is non-
 destructive and needs no UI.
 
-**Half 1 — in the simulator (no hardware, no risk).** The bench already
-exists and works (`rp500_ucsim_stream.py`: multi-bank uCsim with a modelled
-DSP handshake, capturing the bytes at `0xD070`). What is left to do:
+**Half 1 — in the simulator: DONE (2026-11-11).** A 26-byte gate + a 512-byte
+table on the *stock* firmware makes the DSP data port receive exactly **512
+bytes, in order, then `0xF5`, then nothing** (twice — the firmware invokes the
+stream routine once per cabinet bank). The stock handshake, setup helper and
+epilogue are untouched; only the source and the termination are ours. 539 bytes
+differ from stock, all in provably-unused space.
 
-1. Build a stub that implements the GSP-style pull — XRAM source, index cell,
-   length cell, `0xF5` terminator — in the `0x5FD0` free run.
-2. Seed XRAM with a known 512-byte pattern (128 × int32, from
-   `usercab_encode.py`) and point the stub's base at it.
-3. Drive it from the existing cabinet-select path and capture the bytes at
-   `0xD070`.
+```
+python 04_analysis_scripts/s3a_loader_stub.py
+```
 
-Gate: the 512 pattern bytes arrive **in order**, followed by `0xF5`. This
-proves the host half; it says nothing about the DSP (G1 remains open until
-hardware).
+Evidence: `05_evidence/2026-11-11_s3a_loader_stub.md` (+ the uCsim log). This
+proves the **host half**; it says nothing about the DSP.
 
-**Half 2 — on hardware (minimal build).** A stub that writes the 512-byte
-record to `0xD070` followed by `0xF5`, triggered by the existing
-cabinet-select path for **one** slot, with the rest of the firmware stock.
-Listen, and look at the output.
+**Half 2 — on hardware (S3b).** Reuse the gate, but:
 
-Gate: **the DSP renders the 512 bytes as a convolution** (G2). Audio out =
-proceed. Silence or a DSP error = **stop** — the feature is blocked in
-hardware and that is a legitimate, publishable result.
+- hook it on **one cabinet select**, not at boot, so the unit always boots and
+  the updater can always reach it;
+- send a **real 128-tap IR** (`usercab_encode.py`) rather than the test pattern;
+- keep the stock image on disk; restore with the same updater.
+
+Gate: the DSP renders it — cab goes dry (zeros) or changes (real IR). Run it
+twice, full preset vs everything bypassed, to separate "no mode" from "no
+cycles". If it does not render, the next variant sends the descriptor first,
+as the GSP does.
 
 *Safety:* this build is a minimal delta from the last known-good image; the
 stock image stays on disk; the restore path is the same updater with the stock
@@ -215,9 +217,10 @@ Gate: the IR survives a reboot.
 
 | Item | Status | Artifact |
 |---|---|---|
-| Every load-bearing claim re-derived from the images | Done | `04_analysis_scripts/audit_claims.py` (111/111) |
+| Every load-bearing claim re-derived from the images | Done | `04_analysis_scripts/audit_claims.py` (115/115) |
 | Every **changed** claim proved with a discriminating test (old vs new) | Done | `04_analysis_scripts/prove_claims.py` (7/7), `05_evidence/claims_ledger.md` |
 | Archive under version control, byte-exact | Done | git `main`, tag `baseline-2026-11-11`; `00_master/TOOLCHAIN.md` "Version control" |
+| **S3a — the IR loader proved in the simulator** | Done | `04_analysis_scripts/s3a_loader_stub.py`, `05_evidence/2026-11-11_s3a_loader_stub.md` |
 
 ---
 
@@ -296,6 +299,15 @@ committed in a state where the checks fail.
 ---
 
 ## Next action
+
+**S3b — the hardware listen test**, now that S3a has proved the host half
+(above). The build, the risk and the two-run design are in S3 half 2. The
+decision rests with the owner: it is one flash cycle on the irreplaceable
+unit.
+
+**If S3b is declined**, the archive stands as: mechanism fully specified,
+host half proved in the simulator, DSP gate unmeasured. That is a
+legitimate stopping point and is recorded as such in `FINDINGS.md`.
 
 **S2c — find the serial store.** Follow the `MOVE_PRESET` user branch (bank 7
 `0xABD2` → `0x0B4B` → `0xD8AD`) through to the routine that emits `ERASE ` /
