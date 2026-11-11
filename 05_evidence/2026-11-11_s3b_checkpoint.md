@@ -146,8 +146,18 @@ python 04_analysis_scripts/s3b_cab_trigger.py --runs 16000
    * patched CAIO4X12 ≈ Direct → the IR replaced the cab model;
    * patched CAIO4X12 == stock + something → the IR was added on top;
    * silence/hang → the DSP rejected the block.
-7. **Restore** if needed: `09_builds/updater_2.1` (CAIO4X12, no gate), or the
-   stock image through the updater's "show all" filter.
+7. **Restore** if needed:
+
+   | Goal | Updater | Notes |
+   |---|---|---|
+   | pre-gate CAIO4X12 | `09_builds/updater_2.1/...exe` | revision 2.1 > 2.0, default filter |
+   | **stock 2.0** | `09_builds/updater_2.3_stock/...exe` | revision **2.3**, embedded image is the **stock** image (verified); default filter |
+   | older 1.2/1.4 | original updater | tick **"Show all available versions"** |
+
+   The 2.2 updater **replaced** the 2.0 revision with 2.2, so it cannot restore
+   stock 2.0 directly. The 2.3 stock updater exists precisely for that; its
+   embedded image is the stock `.DigBin`
+   (`01d94790963a8c282fb25b322da5247b0b4b8d9b6063132b52bcf3894820a070`).
 8. If no change, the next variant is **descriptor first, then IR**; if that
    also fails, compare the GSP's variable-length setup command to the RP500's
    descriptor setup.

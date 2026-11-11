@@ -346,6 +346,13 @@ exact 24-byte descriptor, no `0xF5`, counter `0x0018`, 2 passes). **Flash
 pending user action**; steps and restore in
 `05_evidence/2026-11-11_s3b_checkpoint.md` §6.
 
+**Restore:** `09_builds/updater_2.1` returns the pre-gate CAIO4X12 image
+(revision 2.1 > device 2.0, default filter). `09_builds/updater_2.3_stock` is
+a 2.3-labeled updater whose embedded image is the **stock** `.DigBin`
+(verified SHA `01d947…`), so stock is available in the default filter without
+the "show all" switch. The 2.2 updater replaced the 2.0 revision, so it cannot
+restore stock 2.0 itself.
+
 **Two more corrections from this pass.** (a) The preset descriptor pointer
 table is at **XRAM `0xF912 + 2*i`**, not `0xF9F2`; the walker at `0xD8C4`
 doubles the index with `ADD A,ACC` (`25 e0`), adds `#0x12`, then `ADDC #0xF9`.
