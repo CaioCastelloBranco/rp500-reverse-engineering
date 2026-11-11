@@ -26,3 +26,9 @@ desktop.ini
 *.tmp
 scratch/
 __scratch__/
+
+# --- snapshots -------------------------------------------------------------
+# Cut-and-copy snapshots (git bundle + SHA-256 manifest).  Regenerated each
+# time with 04_analysis_scripts/snapshot_manifest.py --write; never tracked,
+# so a snapshot never contains an older snapshot.
+99_snapshot/
