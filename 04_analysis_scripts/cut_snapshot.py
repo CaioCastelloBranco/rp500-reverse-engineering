@@ -55,7 +55,13 @@ def index_versions():
     out = []
     if not os.path.isdir(VERS):
         return out
-    for name in sorted(os.listdir(VERS), reverse=True):
+    names = [n for n in os.listdir(VERS)
+             if os.path.isdir(os.path.join(VERS, n))]
+    # newest first by manifest mtime: commit hashes are not ordered by time
+    def _mt(n):
+        man = os.path.join(VERS, n, "MANIFEST.sha256")
+        return os.path.getmtime(man) if os.path.exists(man) else 0
+    for name in sorted(names, key=_mt, reverse=True):
         d = os.path.join(VERS, name)
         if not os.path.isdir(d):
             continue
