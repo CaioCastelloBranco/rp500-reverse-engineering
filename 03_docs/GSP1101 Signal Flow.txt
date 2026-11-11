@@ -1,0 +1,42 @@
+--- page 1 ---
+The Wayback Machine - https://web.archive.org/web/20150501181823/http://www.mustbebeta.com:80/gsp1101/signalFlow.html
+Signal Flow of the GSP1101
+GSP1101 Signal Flow
+https://web.archive.org/web/20150501181823/http://www.mustbebet...
+1 of 4
+11/9/2026, 8:57 PM
+--- page 2 ---
+The effects that come after the loop returns are mono effects with stereo dry summed into their outputs
+Some effects create a second output to make "stereo" image, e.g. a ping pong delay
+The left and right inputs are summed before entering the effect, except in one case
+If the output level on one channel is set to 0 then the same channel's input is set to 0
+This is not a level control but a simple switch.
+This was done so that none of the channel will enter then exit the effect then be added to both channels
+Without this switch you can't keep the left channel from being mixed into the left and right outputs
+This allows you to keep the left and right channels separate if you choose to
+For example: The external amp could enter on the left loop then enter the modulation
+effect and the GSP1101's internal amp could enter on the right channel then to the delay
+and then both be mixed into the reverb
+GSP1101 Signal Flow
+https://web.archive.org/web/20150501181823/http://www.mustbebet...
+2 of 4
+11/9/2026, 8:57 PM
+--- page 3 ---
+The pitch effects (Whammy, Pitch, Detune, Harmony) are a little different
+Some users requested the ability to pan the shifted and dry note all to one channel
+The original level control for the pitch effects were a little different for each one
+I decided to make them all the same which is shown below in the diagram
+One control parameter for both the overall wet and dry levels
+and two controls for the panning, one for the wet and one for the dry
+It's a little confusing but it allows any combination of levels and panning
+GSP1101 Signal Flow
+https://web.archive.org/web/20150501181823/http://www.mustbebet...
+3 of 4
+11/9/2026, 8:57 PM
+--- page 4 ---
+WAH List
+Compr List
+GSP1101 Signal Flow
+https://web.archive.org/web/20150501181823/http://www.mustbebet...
+4 of 4
+11/9/2026, 8:57 PM

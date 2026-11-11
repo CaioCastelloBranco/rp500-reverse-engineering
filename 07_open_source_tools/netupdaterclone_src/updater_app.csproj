@@ -1,0 +1,76 @@
+<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+  <PropertyGroup>
+    <AssemblyName>Digitech RP Series Firmware Updater</AssemblyName>
+    <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+    <UseWindowsForms>True</UseWindowsForms>
+    <TargetFramework>netcoreapp1.0</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <PropertyGroup>
+    <LangVersion>12.0</LangVersion>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <RootNamespace />
+  </PropertyGroup>
+  <ItemGroup>
+    <None Remove="NetUpdaterClone.Resources.UpdateTargets.xml" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.bp355V11.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp1000V10.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp1000V11.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp1000V12.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp15011.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp15012.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp15014.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp15015.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp15016.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp155V10.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp155V11.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp25015.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp25016.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp25017.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp25019.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp25020.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp255V10.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp255V11.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp350_11.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp350_13.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp350_14.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp355V11.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp355V13.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp355V14.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp500V12.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp500V14.DigBin" />
+    <None Remove="NetUpdaterClone.Resources.Firmware.rp500V20.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.UpdateTargets.xml" LogicalName="NetUpdaterClone.Resources.UpdateTargets.xml" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.bp355V11.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.bp355V11.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp1000V10.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp1000V10.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp1000V11.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp1000V11.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp1000V12.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp1000V12.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp15011.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp15011.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp15012.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp15012.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp15014.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp15014.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp15015.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp15015.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp15016.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp15016.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp155V10.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp155V10.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp155V11.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp155V11.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp25015.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp25015.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp25016.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp25016.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp25017.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp25017.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp25019.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp25019.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp25020.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp25020.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp255V10.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp255V10.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp255V11.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp255V11.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp350_11.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp350_11.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp350_13.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp350_13.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp350_14.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp350_14.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp355V11.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp355V11.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp355V13.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp355V13.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp355V14.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp355V14.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp500V12.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp500V12.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp500V14.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp500V14.DigBin" />
+    <EmbeddedResource Include="NetUpdaterClone.Resources.Firmware.rp500V20.DigBin" LogicalName="NetUpdaterClone.Resources.Firmware.rp500V20.DigBin" />
+  </ItemGroup>
+  <ItemGroup />
+</Project>

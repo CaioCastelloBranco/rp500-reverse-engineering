@@ -1,0 +1,20 @@
+# --- RP500 project: attributes ---------------------------------------------
+# The archive is a scientific artifact set: keep every file byte-exact.
+# core.autocrlf is disabled in the repository config, so these rules only
+# stop git from attempting (meaningless) text diffs on binary payloads.
+
+*.bin      binary
+*.DigBin   binary
+*.exe      binary
+*.dll      binary
+*.pdb      binary
+*.zip      binary
+*.7z       binary
+*.gz       binary
+*.wav      binary
+*.pdf      binary
+*.png      binary
+*.jpg      binary
+*.ico      binary
+*.sqlite   binary
+*.db       binary

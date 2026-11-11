@@ -1,0 +1,28 @@
+# --- RP500 project: version control ignore list ---------------------------
+
+# Ghidra project databases.  Generated, binary and non-diffable; they also
+# churn on every Ghidra session (lock files, index rebuilds).  The *importable*
+# per-bank dumps that feed Ghidra live in 08_ghidra_banks/ and ARE tracked,
+# so the analysis can be re-imported from the archive at any time.
+ghidra_proj/
+
+# --- interpreter / editor / OS cruft ---------------------------------------
+__pycache__/
+*.py[cod]
+*.pyo
+*.bak
+*.orig
+*.rej
+*.swp
+*~
+~$*
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# --- scratch ---------------------------------------------------------------
+# The uCsim bench writes its bank HEX files and logs to %TEMP%\opencode;
+# a copy of the distilled results is archived in 05_evidence/.
+*.tmp
+scratch/
+__scratch__/

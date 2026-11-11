@@ -1,0 +1,123 @@
+[2026-11-10 23:12:13.490] UI: ShowPage(0)
+[2026-11-10 23:12:15.589] UI: ShowPage(1)
+[2026-11-10 23:12:15.630] XML parsed: 29 products
+[2026-11-10 23:12:15.669] --- Scan: 29 products from XML ---
+[2026-11-10 23:12:15.669] MIDI input devices (2):
+[2026-11-10 23:12:15.669]   in[0] = "UMC204HD 192k MIDI In"
+[2026-11-10 23:12:15.669]   in[1] = "DigiTech RP500 MIDI "
+[2026-11-10 23:12:15.670] MIDI output devices (3):
+[2026-11-10 23:12:15.670]   out[0] = "Microsoft GS Wavetable Synth"
+[2026-11-10 23:12:15.670]   out[1] = "UMC204HD 192k MIDI Out"
+[2026-11-10 23:12:15.670]   out[2] = "DigiTech RP500 MIDI "
+[2026-11-10 23:12:15.670] Product "RP150": family=0x5E productId=0x01 updateProductId=0x01 brand=2 ports=4
+[2026-11-10 23:12:15.671]   Port "DigiTech USB X-Edit" count=1
+[2026-11-10 23:12:15.671]   Port "RP150 USB MIDI" count=1
+[2026-11-10 23:12:15.671]   Port "USB Audio Device" count=1
+[2026-11-10 23:12:15.671]   Port "DigiTech RP150" count=1
+[2026-11-10 23:12:15.671] Product "RP155": family=0x5E productId=0x07 updateProductId=0x07 brand=2 ports=3
+[2026-11-10 23:12:15.671]   Port "DigiTech RP155" count=1
+[2026-11-10 23:12:15.671]   Port "RP155 USB MIDI" count=1
+[2026-11-10 23:12:15.671]   Port "USB Audio Device" count=1
+[2026-11-10 23:12:15.672] Product "RP250": family=0x5E productId=0x02 updateProductId=0x02 brand=2 ports=4
+[2026-11-10 23:12:15.672]   Port "DigiTech USB X-Edit" count=1
+[2026-11-10 23:12:15.672]   Port "RP250 USB MIDI" count=1
+[2026-11-10 23:12:15.672]   Port "USB Audio Device" count=1
+[2026-11-10 23:12:15.672]   Port "DigiTech RP250" count=1
+[2026-11-10 23:12:15.672] Product "RP255": family=0x5E productId=0x08 updateProductId=0x08 brand=2 ports=3
+[2026-11-10 23:12:15.672]   Port "DigiTech RP255" count=1
+[2026-11-10 23:12:15.672]   Port "RP255 USB MIDI" count=1
+[2026-11-10 23:12:15.672]   Port "USB Audio Device" count=1
+[2026-11-10 23:12:15.672] Product "RP350": family=0x5E productId=0x03 updateProductId=0x03 brand=2 ports=4
+[2026-11-10 23:12:15.673]   Port "DigiTech USB X-Edit" count=1
+[2026-11-10 23:12:15.673]   Port "RP350 USB MIDI" count=1
+[2026-11-10 23:12:15.673]   Port "USB Audio Device" count=1
+[2026-11-10 23:12:15.673]   Port "DigiTech RP350" count=1
+[2026-11-10 23:12:15.673] Product "RP355": family=0x5E productId=0x09 updateProductId=0x09 brand=2 ports=3
+[2026-11-10 23:12:15.673]   Port "DigiTech RP355" count=1
+[2026-11-10 23:12:15.673]   Port "RP355 USB MIDI" count=1
+[2026-11-10 23:12:15.673]   Port "USB Audio Device" count=1
+[2026-11-10 23:12:15.673] Product "BP355": family=0x5E productId=0x0A updateProductId=0x0A brand=2 ports=3
+[2026-11-10 23:12:15.674]   Port "DigiTech BP355" count=1
+[2026-11-10 23:12:15.674]   Port "BP355 USB MIDI" count=1
+[2026-11-10 23:12:15.674]   Port "USB Audio Device" count=1
+[2026-11-10 23:12:15.674] Product "RP360": family=0x5E productId=0x7F updateProductId=0x7F brand=2 ports=0
+[2026-11-10 23:12:15.674] Product "Nexus": family=0x5E productId=0x7F updateProductId=0x7F brand=2 ports=0
+[2026-11-10 23:12:15.674] Product "RP500": family=0x5E productId=0x05 updateProductId=0x05 brand=2 ports=2
+[2026-11-10 23:12:15.674]   Port "DigiTech RP500" count=1
+[2026-11-10 23:12:15.674]     in[1] "DigiTech RP500 MIDI " matches port name
+[2026-11-10 23:12:15.674]     out[2] "DigiTech RP500 MIDI " matches port name
+[2026-11-10 23:12:15.674] Identify start: RP500 (session byte 0x7F)
+[2026-11-10 23:12:15.675] CloseMidi begin
+[2026-11-10 23:12:15.675] CloseMidi end
+[2026-11-10 23:12:15.675] OpenMidi: in=1 out=2 product=RP500 family=0x5E productId=0x05 updateProductId=0x05 brand=2
+[2026-11-10 23:12:15.681] TX: F00000107F5E0501007F7F7F4AF7
+[2026-11-10 23:12:15.691] RX callback: 15 bytes F00000107F7F7F0200005E050036F7
+[2026-11-10 23:12:15.691] RX: F00000107F7F7F0200005E050036F7
+[2026-11-10 23:12:15.691] Identity OK: sessionByte=0x00 updateMode=False id=""
+[2026-11-10 23:12:15.691] TX: F0000010005E050843F7
+[2026-11-10 23:12:15.699] RX callback: 20 bytes F0000010005E05090002000000010104000044F7
+[2026-11-10 23:12:15.699] RX: F0000010005E05090002000000010104000044F7
+[2026-11-10 23:12:15.700] Version OK: "2.0"
+[2026-11-10 23:12:15.700] CloseMidi begin
+[2026-11-10 23:12:15.700] CloseMidi end
+[2026-11-10 23:12:15.700]     IDENTIFIED: id="" version="2.0" updateMode=False
+[2026-11-10 23:12:15.700]   Port "USB Audio Device" count=1
+[2026-11-10 23:12:15.701] Product "RP1000": family=0x5E productId=0x06 updateProductId=0x06 brand=2 ports=2
+[2026-11-10 23:12:15.701]   Port "DigiTech RP1000" count=1
+[2026-11-10 23:12:15.701]   Port "USB Audio Device" count=1
+[2026-11-10 23:12:15.701] Product "GSP1101": family=0x5F productId=0x01 updateProductId=0x01 brand=2 ports=2
+[2026-11-10 23:12:15.701]   Port "DigiTech GSP1101" count=1
+[2026-11-10 23:12:15.701]   Port "USB Audio Device" count=1
+[2026-11-10 23:12:15.701] Product "GNX3000": family=0x5C productId=0x04 updateProductId=0x04 brand=2 ports=3
+[2026-11-10 23:12:15.701]   Port "DigiTech USB MIDI" count=2
+[2026-11-10 23:12:15.701]   Port "DigiTech X-Edit" count=2
+[2026-11-10 23:12:15.701]   Port "USB Audio Device" count=2
+[2026-11-10 23:12:15.702] Product "JamMan Solo": family=0x5D productId=0x02 updateProductId=0x02 brand=2 ports=0
+[2026-11-10 23:12:15.702] Product "JamMan Stereo": family=0x5D productId=0x03 updateProductId=0x03 brand=2 ports=0
+[2026-11-10 23:12:15.702] Product "JamMan Delay": family=0x5D productId=0x04 updateProductId=0x04 brand=2 ports=0
+[2026-11-10 23:12:15.702] Product "JamMan Solo XT": family=0x5D productId=0x06 updateProductId=0x06 brand=2 ports=0
+[2026-11-10 23:12:15.702] Product "JamManager": family=0x5D productId=0x05 updateProductId=0x05 brand=2 ports=0
+[2026-11-10 23:12:15.702] Product "JamManagerXT": family=0x5D productId=0x07 updateProductId=0x07 brand=2 ports=0
+[2026-11-10 23:12:15.702] Product "iPB-10": family=0x61 productId=0x01 updateProductId=0x01 brand=2 ports=3
+[2026-11-10 23:12:15.702]   Port "USB Audio Device" count=1
+[2026-11-10 23:12:15.702]   Port "USB-Audiogerät" count=1
+[2026-11-10 23:12:15.702]   Port "DigiTech iPB-10" count=1
+[2026-11-10 23:12:15.703] Product "Live FX": family=0x60 productId=0x02 updateProductId=0x02 brand=2 ports=3
+[2026-11-10 23:12:15.703]   Port "USB Audio Device" count=1
+[2026-11-10 23:12:15.703]   Port "USB-Audiogerät" count=1
+[2026-11-10 23:12:15.703]   Port "DigiTech Vocalist Live FX" count=1
+[2026-11-10 23:12:15.703] Product "Live Harmony": family=0x60 productId=0x04 updateProductId=0x04 brand=2 ports=3
+[2026-11-10 23:12:15.703]   Port "USB Audio Device" count=1
+[2026-11-10 23:12:15.703]   Port "USB-Audiogerät" count=1
+[2026-11-10 23:12:15.703]   Port "DigiTech Vocalist Live Harmony" count=1
+[2026-11-10 23:12:15.703] Product "Live Librarian": family=0x60 productId=0x03 updateProductId=0x03 brand=2 ports=0
+[2026-11-10 23:12:15.703] Product "TRIO": family=0x63 productId=0x42 updateProductId=0x42 brand=2 ports=0
+[2026-11-10 23:12:15.704] Product "MX200": family=0x1A productId=0x01 updateProductId=0x01 brand=1 ports=4
+[2026-11-10 23:12:15.704]   Port "Lexicon Mx200 Control" count=1
+[2026-11-10 23:12:15.704]   Port "Lexicon MX200 Control" count=1
+[2026-11-10 23:12:15.704]   Port "USB Audio Device" count=1
+[2026-11-10 23:12:15.704]   Port "Lexicon Win USB 1-2 In/Out" count=1
+[2026-11-10 23:12:15.704] Product "MX300": family=0x1A productId=0x05 updateProductId=0x05 brand=1 ports=4
+[2026-11-10 23:12:15.704]   Port "Lexicon Mx300 Control" count=1
+[2026-11-10 23:12:15.704]   Port "Lexicon MX300 Control" count=1
+[2026-11-10 23:12:15.704]   Port "USB Audio Device" count=1
+[2026-11-10 23:12:15.704]   Port "Lexicon Win USB 1-2 In/Out" count=1
+[2026-11-10 23:12:15.704] Product "MX400": family=0x1A productId=0x02 updateProductId=0x02 brand=1 ports=4
+[2026-11-10 23:12:15.705]   Port "Lexicon Mx400 Control" count=1
+[2026-11-10 23:12:15.705]   Port "Lexicon MX400 Control" count=1
+[2026-11-10 23:12:15.705]   Port "USB Audio Device" count=1
+[2026-11-10 23:12:15.705]   Port "Lexicon Win USB 1-2 In/Out" count=1
+[2026-11-10 23:12:15.705] Product "MX400": family=0x1A productId=0x03 updateProductId=0x02 brand=1 ports=4
+[2026-11-10 23:12:15.705]   Port "Lexicon Mx400 Control" count=1
+[2026-11-10 23:12:15.705]   Port "Lexicon MX400 Control" count=1
+[2026-11-10 23:12:15.705]   Port "USB Audio Device" count=1
+[2026-11-10 23:12:15.705]   Port "Lexicon Win USB 1-2 In/Out" count=1
+[2026-11-10 23:12:15.705] Product "MX400": family=0x1A productId=0x04 updateProductId=0x02 brand=1 ports=4
+[2026-11-10 23:12:15.706]   Port "Lexicon Mx400 Control" count=1
+[2026-11-10 23:12:15.706]   Port "Lexicon MX400 Control" count=1
+[2026-11-10 23:12:15.706]   Port "USB Audio Device" count=1
+[2026-11-10 23:12:15.706]   Port "Lexicon Win USB 1-2 In/Out" count=1
+[2026-11-10 23:12:15.706] --- Scan complete: 1 device(s) found ---
+[2026-11-10 23:12:15.708] UI device page: _devices=1, listboxItems=1, first="RP500 (at version 2.0)"
+[2026-11-10 23:12:15.709] UI: ShowPage(2)
+[2026-11-10 23:12:18.659] UI: ShowPage(0)

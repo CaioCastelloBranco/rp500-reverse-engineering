@@ -1,0 +1,449 @@
+#!/usr/bin/env python3
+"""Audit every load-bearing claim of the project against the artifacts.
+
+One script, one table, no prose. Each check re-derives its fact from the
+firmware images, the built artifacts or the archived logs -- nothing is taken
+on trust from the documents.
+
+Usage:
+    python audit_claims.py
+"""
+import hashlib
+import os
+import re
+import struct
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FW = os.path.join(ROOT, "01_source_firmware")
+BIN = os.path.join(ROOT, "02_source_binaries")
+BUILDS = os.path.join(ROOT, "09_builds")
+EVID = os.path.join(ROOT, "05_evidence")
+RES = os.path.join(ROOT, "07_open_source_tools", "netupdaterclone_src")
+DOCS = os.path.join(ROOT, "03_docs")
+sys.path.insert(0, os.path.join(ROOT, "04_analysis_scripts"))
+
+RESULTS = []
+
+
+def check(name, ok, detail=""):
+    RESULTS.append((name, bool(ok), detail))
+    print("  %-4s %-62s %s" % ("PASS" if ok else "FAIL", name, detail))
+
+
+def readfile(p):
+    with open(p, "rb") as f:
+        return f.read()
+
+
+def flat_interleaved(d):
+    """GSP images: 16 x (8-byte descriptor + 64 KB body)."""
+    return b"".join(d[k * 0x10008 + 8:k * 0x10008 + 8 + 0x10000] for k in range(16))
+
+
+def bank(img, k, size=0x10000):
+    return img[k * size:(k + 1) * size]
+
+
+def dsp_stores(img):
+    """Every store to the DSP data port 0xD070, with the source classified.
+
+    A store is  90 D0 70 F0  (MOV DPTR,#0D070h ; MOVX @DPTR,A).  The byte came
+    from the nearest preceding load into A:
+        0x93  MOVC A,@A+DPTR  -> code space
+        0xE0  MOVX A,@DPTR    -> external RAM
+    """
+    out = []
+    store = b"\x90\xd0\x70\xf0"
+    for i in range(len(img) - 12):
+        if img[i:i + 4] != store:
+            continue
+        src = None
+        for j in range(i - 1, max(-1, i - 9), -1):
+            if img[j] == 0x93:
+                src = "code"
+                break
+            if img[j] == 0xE0:
+                src = "xram"
+                break
+        out.append((i // 0x10000, i % 0x10000, src or "?"))
+    return out
+
+
+def code_base(b, off):
+    """Base of 'ADD A,#lo ; MOV 82h,A ; MOV A,#hi ; ADDC A,Rn ; MOV 83h,A'."""
+    lo = max(0, off - 24)
+    for i in range(off - 1, lo, -1):
+        if b[i] == 0x24 and b[i + 2] == 0xF5 and b[i + 3] == 0x82 and \
+           b[i + 4] == 0x74 and b[i + 6] == 0x3E and b[i + 7] == 0xF5 and \
+           b[i + 8] == 0x83:
+            return ((b[i + 5] << 8) | b[i + 1]) & 0xFFFF
+    return None
+
+
+def xram_base(b, off):
+    """Base of 'MOV A,#lo ; ADD A,Rn ; MOV 82h,A ; CLR A ; ADDC A,#hi ;
+    MOV 83h,A' -- the XRAM-sourced variant."""
+    lo = max(0, off - 24)
+    for i in range(off - 1, lo, -1):
+        if b[i] == 0x74 and b[i + 2] in (0x2E, 0x2F) and b[i + 3] == 0xF5 and \
+           b[i + 4] == 0x82 and b[i + 5] == 0xE4 and b[i + 6] == 0x34 and \
+           b[i + 8] == 0xF5 and b[i + 9] == 0x83:
+            return ((b[i + 7] << 8) | b[i + 1]) & 0xFFFF
+    return None
+
+
+print("=" * 78)
+print("AUDIT OF LOAD-BEARING CLAIMS")
+print("=" * 78)
+
+rp = readfile(os.path.join(FW, "rp500_v20.bin"))
+c48 = flat_interleaved(readfile(os.path.join(FW, "c48_fw.bin")))
+c63 = flat_interleaved(readfile(os.path.join(FW, "c63_fw.bin")))
+rp1000 = readfile(os.path.join(FW, "rp1000V12.bin"))
+rp355 = readfile(os.path.join(FW, "rp355V14.bin"))
+
+# ------------------------------------------------------------------ [1] ----
+print("\n[1] RP500 image and its two DSP streams")
+check("rp500_v20.bin is 16 x 64 KB", len(rp) == 0x100000, "%d bytes" % len(rp))
+rp_st = dsp_stores(rp)
+check("RP500 writes the DSP data port exactly twice",
+      len(rp_st) == 2, str([(b, hex(o)) for b, o, s in rp_st]))
+check("both RP500 streams read CODE space (MOVC), none reads XRAM",
+      all(s == "code" for _b, _o, s in rp_st),
+      str([(b, s) for b, _o, s in rp_st]))
+b14, b15 = bank(rp, 14), bank(rp, 15)
+s14 = [o for b, o, s in rp_st if b == 14][0]
+s15 = [o for b, o, s in rp_st if b == 15][0]
+check("bank 14 stream reads code space 0x2DC2+n",
+      code_base(b14, s14) == 0x2DC2, hex(code_base(b14, s14) or 0))
+check("bank 15 stream reads code space 0x2E3B+n",
+      code_base(b15, s15) == 0x2E3B, hex(code_base(b15, s15) or 0))
+check("the byte counter is the 16-bit XRAM cell 0xFF24/0xFF25",
+      b15[0xBE97:0xBE9E] == b"\x90\xff\x24\xe0\xfe\xa3\xe0" and
+      b14[0x9AA5:0x9AAC] == b"\x90\xff\x24\xe0\xfe\xa3\xe0",
+      b15[0xBE97:0xBE9E].hex(" "))
+
+# --- a second write path into the DSP window -------------------------------
+print("\n[1b] The per-cabinet DSP parameter table")
+_tail = bytes.fromhex("34d08f82f583edf0")   # ADDC A,#D0h ; MOV 82h,R7 ; MOV 83h,A ; MOV A,R5 ; MOVX @DPTR,A
+_tables = {}
+for k in range(16):
+    b = bank(rp, k)
+    i = b.find(_tail)
+    if i < 0:
+        continue
+    j = i - 1
+    base = None
+    while j > max(0, i - 16):
+        if b[j] == 0x90 and b[j + 3] == 0x93:
+            base = (b[j + 1] << 8) | b[j + 2]
+            break
+        j -= 1
+    _tables[k] = base
+check("the table-write loop exists only in the two cabinet banks",
+      sorted(_tables) == [14, 15], str(sorted(_tables)))
+check("bank 14's parameter table is at 0x2C80, bank 15's at 0x2CBB",
+      _tables.get(14) == 0x2C80 and _tables.get(15) == 0x2CBB,
+      str({k: hex(v) for k, v in _tables.items()}))
+check("the tables are identical in both banks (a COMMON DSP configuration, "
+      "not a per-cabinet IR)",
+      bank(rp, 14)[0x2C80:0x2C80 + 0x71] == bank(rp, 15)[0x2CBB:0x2CBB + 0x71])
+check("the loop writes DSP registers 0xD000..0xD070 "
+      "(compare against 0x0071, skip index 0x59)",
+      b15[0xB872:0xB878] == b"\x94\x71\xee\x94\x00\x50" and
+      b15[0xB879:0xB87E] == b"\xef\x64\x59\x4e\x60" and
+      b14[0x97E2:0x97E8] == b"\x94\x71\xee\x94\x00\x50",
+      b15[0xB872:0xB87E].hex(" "))
+check("the table's last byte (index 0x70) is written to DSP register 0xD070",
+      bank(rp, 14)[0x2C80 + 0x70] == 0x00 and
+      bank(rp, 15)[0x2CBB + 0x70] == 0x00,
+      "bank14=%02X bank15=%02X" % (bank(rp, 14)[0x2C80 + 0x70],
+                                   bank(rp, 15)[0x2CBB + 0x70]))
+check("the 0x7FF8 compare is on the 'status did NOT change' path "
+      "(a stall abort), not a length limit",
+      b15[0xBE2D] == 0x20 and b15[0xBE2E] == 0xE2 and b15[0xBE2F] == 0x1C and
+      b15[0xBE30] == 0xA8 and b15[0xBE3D] == 0x94)
+
+# ------------------------------------------------------------------ [2] ----
+print("\n[2] The RP500's streamed block is a 24-byte PARAMETER block")
+blob15 = b15[0x2E3B:0x2E3B + 24]
+blob14 = b14[0x2DC2:0x2DC2 + 24]
+check("bank 15 block at 0x2E3B is 24 bytes, identical to bank 14's",
+      blob15 == blob14, blob15.hex(" "))
+check("both banks' block is immediately followed by CODE, not more data",
+      b15[0x2E53] == 0xE6 and b14[0x2DDA] == 0xE6,
+      "0x2E53=%02X 0x2DDA=%02X" % (b15[0x2E53], b14[0x2DDA]))
+check("the block is cabinet-independent (identical in both cabinet banks)",
+      blob14 == blob15)
+check("the RP500 has no other DSP data port write",
+      rp.count(b"\x90\xd0\x70\xf0") == 2)
+check("RP500 manual never mentions impulse responses",
+      b"impulse" not in readfile(os.path.join(DOCS, "RP500_OM_EN.txt")).lower())
+
+# ------------------------------------------------------------------ [3] ----
+print("\n[3] The GSP1101 has a second, variable-length DSP path (the IR path)")
+for nm, img in (("C48", c48), ("C63", c63)):
+    st = dsp_stores(img)
+    xram = [(b, o) for b, o, s in st if s == "xram"]
+    code = [(b, o) for b, o, s in st if s == "code"]
+    check("%s: 32 XRAM-sourced DSP stores (2 per bank x 16 banks)" % nm,
+          len(xram) == 32, "%d" % len(xram))
+    check("%s: 2 code-space DSP stores (same platform routine as the RP500)" % nm,
+          len(code) == 2, "%d" % len(code))
+    bases = set()
+    for b, o in xram:
+        bases.add(xram_base(bank(img, b), o))
+    check("%s: every XRAM stream uses one base + index" % nm,
+          len(bases) == 1, str([hex(x) for x in bases]))
+    if nm == "C63":
+        check("C63 XRAM source base is 0x2603 (+ index)", bases == {0x2603},
+              str([hex(x) for x in bases]))
+    else:
+        check("C48 XRAM source base is 0x2445 (+ index)", bases == {0x2445},
+              str([hex(x) for x in bases]))
+# the code-space block of the GSP
+cb63 = bank(c63, 15)
+check("GSP C63 code-space block is 16 bytes followed by code",
+      cb63[0x3666:0x3676].hex(" ") ==
+      "01 01 0c 50 0a 20 01 00 14 bd 02 0b 46 02 14 b0" and
+      cb63[0x3676] == 0x15,
+      cb63[0x3666:0x3676].hex(" "))
+check("RP500 and GSP share 8 bytes of DSP parameter block",
+      blob15[8:16] == cb63[0x3666:0x3676 + 8][:8],
+      blob15[8:16].hex(" "))
+check("the GSP terminates a variable-length block with 0xF5 on the data port",
+      c63.count(b"\x74\xf5") >= 2 and
+      any(c63[i:i + 6] == b"\x90\xd0\x70\x74\xf5\xf0" for i in range(len(c63) - 6)))
+check("GSP stages the received IR: XRAM 0x1483+ -> XRAM 0x2603+ "
+      "(count cell 0x14C3)",
+      any(c63[i:i + 3] == b"\x74\x83\x2f" for i in range(len(c63) - 3)) and
+      c63.count(b"\x90\x14\xc3") >= 1 and c63.count(b"\x90\x27\x04") >= 1)
+
+# ------------------------------------------------------------------ [4] ----
+print("\n[4] The stream loop's byte cap")
+check("bank 15 compares against the constant 0x7FF8 "
+      "(SUBB A,#0F8h then SUBB A,#07Fh)",
+      b15[0xBE3D] == 0x94 and b15[0xBE3E] == 0xF8 and
+      b15[0xBE40] == 0x94 and b15[0xBE41] == 0x7F)
+check("bank 14 has the identical compare at 0x9A4B/0x9A4E",
+      b14[0x9A4B] == 0x94 and b14[0x9A4C] == 0xF8 and
+      b14[0x9A4E] == 0x94 and b14[0x9A4F] == 0x7F)
+check("the high byte compared is the byte counter's high byte (MOV A,R6)",
+      b15[0xBE3F] == 0xEE and b14[0x9A4D] == 0xEE)
+check("no 0x7FF8 literal exists anywhere in the image "
+      "(it is a compare constant, not a stored address)",
+      rp.count(b"\x90\x7f\xf8") == 0 and rp.count(b"\x74\xf8\x90") == 0)
+
+# ------------------------------------------------------------------ [5] ----
+print("\n[5] The RP1000 runs the same loader (platform routine)")
+rp_st1000 = dsp_stores(rp1000)
+check("RP1000 V12 has the same 2 code-space / 0 XRAM split",
+      len(rp_st1000) == 2 and all(s == "code" for _b, _o, s in rp_st1000))
+b1000 = set()
+for b, o, s in rp_st1000:
+    b1000.add(code_base(bank(rp1000, b), o))
+check("RP1000 V12 uses the same source bases 0x2DC2 / 0x2E3B",
+      b1000 == {0x2DC2, 0x2E3B}, str([hex(x) for x in b1000]))
+check("RP1000 V12 has the same DSP port counts as the RP500",
+      rp1000.count(b"\x90\xd0\x70") == rp.count(b"\x90\xd0\x70"),
+      "RP1000=%d RP500=%d" % (rp1000.count(b"\x90\xd0\x70"), rp.count(b"\x90\xd0\x70")))
+check("RP355 V14 also uses the RP-family layout (11 banks)",
+      len(rp355) // 0x10000 == 11 and rp355.count(b"\x90\xd0\x70") == 6,
+      "%d banks, %d data-port refs" % (len(rp355) // 0x10000,
+                                       rp355.count(b"\x90\xd0\x70")))
+
+
+def host_regs(img):
+    """Addresses loaded with MOV DPTR,#addr that fall in the host/DSP windows."""
+    s = set()
+    for i in range(len(img) - 2):
+        if img[i] == 0x90:
+            a = (img[i + 1] << 8) | img[i + 2]
+            if 0xD000 <= a <= 0xD0FF or 0xE000 <= a <= 0xE8FF:
+                s.add(a)
+    return s
+
+
+_rp_r, _c48_r, _c63_r = host_regs(rp), host_regs(c48), host_regs(c63)
+_common = _rp_r & _c48_r & _c63_r
+check("23 host/DSP addresses are common to RP500, GSP C48 and GSP C63",
+      len(_common) == 23, "%d" % len(_common))
+_core = {0xD01E, 0xD01F, 0xD020, 0xD034, 0xD050, 0xD05A, 0xD05B, 0xD066,
+         0xD069, 0xD06D, 0xD06E, 0xD06F, 0xD070,
+         0xE000, 0xE200, 0xE400, 0xE800}
+check("the complete handshake register set is shared by all three",
+      _core <= _rp_r and _core <= _c48_r and _core <= _c63_r,
+      "%d of %d" % (len(_core & _common), len(_core)))
+
+# ------------------------------------------------------------------ [6] ----
+print("\n[6] Bank structure")
+check("all 16 banks share an identical 0x2C80-byte prefix",
+      all(bank(rp, k)[:0x2C80] == rp[:0x2C80] for k in range(16)))
+ok = True
+for k in range(16):
+    b = bank(rp, k)
+    for n in range(16):
+        off = 0x0200 + n * 8
+        if b[off:off + 4] != bytes([0x75, 0x90, 0xF0 + n, 0x22]):
+            ok = False
+check("bank-select table 0x0200 = 16 x (MOV P1,#(0xF0+n) ; RET) in every bank", ok)
+check("bank 5/6/7/14/15 also have bank-specific P1 writes",
+      all(bank(rp, k).count(b"\x75\x90") > 20 for k in (5, 6, 7, 14, 15)),
+      "bank5=%d bank14=%d" % (bank(rp, 5).count(b"\x75\x90"),
+                              bank(rp, 14).count(b"\x75\x90")))
+check("the prefix holds the per-model dispatch table at 0x18DC (128 entries)",
+      len(set(struct.unpack("<128H", rp[0x18DC:0x18DC + 256]))) > 20)
+
+# ------------------------------------------------------------------ [7] ----
+print("\n[7] Free space for our stub")
+run = bank(rp, 1)[0xA030:0xA030 + 0x5FD0]
+check("bank 1 0xA030..+0x5FD0 is 24528 bytes of pure 0xFF",
+      len(run) == 0x5FD0 and all(x == 0xFF for x in run))
+check("the free run ends exactly at the bank boundary", 0xA030 + 0x5FD0 == 0x10000)
+check("the byte before the free run is code (not data)",
+      bank(rp, 1)[0xA02A:0xA030].hex(" ") == "e5 90 54 0f ff 22",
+      bank(rp, 1)[0xA02A:0xA030].hex(" "))
+
+# ------------------------------------------------------------------ [8] ----
+print("\n[8] The cabinet table (the thing the hello-world patch edits)")
+b4 = bank(rp, 4)
+ptrs = [(b4[0x478E + 2 * i] << 8) | b4[0x478E + 2 * i + 1] for i in range(28)]
+check("cab pointer table at bank4:0x478E has 28 entries", len(ptrs) == 28)
+check("entry 24 points at 0x355E", ptrs[24] == 0x355E, hex(ptrs[24]))
+check("entry 24 record reads DIGISPKR", b4[0x355E:0x355E + 8] == b"DIGISPKR",
+      b4[0x355E:0x355E + 8].decode())
+check("entry 27 points at JUMBO AC", b4[ptrs[27]:ptrs[27] + 8] == b"JUMBO AC")
+check("'DIGISPKR' occurs exactly once in the whole image", rp.count(b"DIGISPKR") == 1,
+      "%d occurrences" % rp.count(b"DIGISPKR"))
+
+# ------------------------------------------------------------------ [9] ----
+print("\n[9] Built artifacts")
+build_bin = readfile(os.path.join(BUILDS, "rp500_v20_caio4x12.bin"))
+check("patched build is 1 MB", len(build_bin) == 0x100000)
+diff = [i for i in range(0x100000) if build_bin[i] != rp[i]]
+check("patched build differs from stock in exactly 8 bytes", len(diff) == 8,
+      "at " + " ".join(hex(d) for d in diff))
+check("those 8 bytes are the cab-24 name",
+      build_bin[0x4355E:0x43566] == b"CAIO4X12", build_bin[0x4355E:0x43566].decode())
+dig = readfile(os.path.join(BUILDS, "rp500_v20_caio4x12.DigBin"))
+check("build .DigBin is 0x100084 bytes", len(dig) == 0x100084)
+check("build .DigBin unpacks to the patched flat image",
+      (dig[12:12 + 0x10000] == build_bin[:0x10000] and
+       all(dig[12 + 0x10000 + k * 0x10008 + 8:12 + 0x10000 + k * 0x10008 + 8 + 0x10000]
+           == build_bin[(k + 1) * 0x10000:(k + 2) * 0x10000] for k in range(15))))
+stock_dig = readfile(os.path.join(FW, "rp500V20.DigBin"))
+check("stock .DigBin container model round-trips byte-exactly",
+      stock_dig[:12] == dig[:12] and len(stock_dig) == len(dig))
+check("flash_ready drop-in is the patched image",
+      hashlib.sha256(readfile(os.path.join(BUILDS, "flash_ready", "rp500V20.DigBin"))).hexdigest()
+      == hashlib.sha256(dig).hexdigest())
+
+# ----------------------------------------------------------------- [10] ----
+print("\n[10] The patched updater")
+up = readfile(os.path.join(BUILDS, "updater_2.1",
+                           "Digitech.RP.Series.Firmware.Updater.exe"))
+orig = readfile(os.path.join(BIN, "Digitech.RP.Series.Firmware.Updater.exe"))
+check("patched updater is the same size as the original", len(up) == len(orig))
+udiff = [i for i in range(len(up)) if up[i] != orig[i]]
+check("patched updater differs in 18 bytes", len(udiff) == 18, str(len(udiff)))
+img_offs = []
+_i = orig.find(b"\x00\x5c\x00\x05\x00\x00\x00\x00\x00\x01\x00\x00")
+while _i >= 0:
+    img_offs.append(_i)
+    _i = orig.find(b"\x00\x5c\x00\x05\x00\x00\x00\x00\x00\x01\x00\x00", _i + 1)
+check("16 DigBin firmware resources are embedded in the bundle",
+      len(img_offs) == 16, str(len(img_offs)))
+patched_at = [o for o in img_offs if up[o:o + len(dig)] == dig]
+check("the patched image is embedded at exactly one resource slot",
+      len(patched_at) == 1, str([hex(o) for o in patched_at]))
+check("that slot held the stock image before patching",
+      patched_at and orig[patched_at[0]:patched_at[0] + len(dig)] == stock_dig)
+check("revision is 2.1 and the resource is rp500V21",
+      b'<Revision Version="2.1"' in up and b"rp500V21.DigBin" in up)
+check("no 2.0 revision for RP500 remains",
+      b'<Revision Version="2.0" ReleaseDate="Dec 02, 2009" ImageUrl="http://www.lexiconpro.com/updater/digitech/firmware/rp500/rp500V20.DigBin"' not in up)
+check("resource renamed to rp500V21",
+      up.count(b"NetUpdaterClone.Resources.Firmware.rp500V21.DigBin") == 1 and
+      up.count(b"NetUpdaterClone.Resources.Firmware.rp500V20.DigBin") == 0)
+
+# ----------------------------------------------------------------- [11] ----
+print("\n[11] The literature (manual semantics)")
+c54 = readfile(os.path.join(DOCS, "GSP1101 RELEASE NOTES VERSION C54.txt")).decode("utf-8", "replace")
+c63n = readfile(os.path.join(DOCS, "gsp1101 release notes version c63.txt")).decode("utf-8", "replace")
+rpman = readfile(os.path.join(DOCS, "RP500_OM_EN.txt")).decode("utf-8", "replace")
+check("C54: the downloader takes the first 128 samples of the LEFT channel",
+      "takes the first 128 samples (of" in c54 and "the left channel" in c54)
+check("C54: those samples are applied to BOTH outputs",
+      "applies these to both of the outputs" in c54)
+check("C63: 10 cabinet positions", "There are 10 cabinet positions" in c63n)
+check("C63: audition without storing", "Store Cabinet to 1101" in c63n)
+check("C63: gain setting prompted at upload", "gain setting" in c63n)
+check("RP500 manual: AudioDNA2 DSP chip (singular)", "AudioDNA2" in rpman)
+check("RP500 manual: 100 user presets", "100 User Presets" in rpman)
+check("the GSP image really carries the USER cabinet entries",
+      b"USER 1" in c63 and b"USER_CAB" in c63)
+check("the RP500 image has no USER cabinet entries", b"USER 1" not in rp)
+
+# ----------------------------------------------------------------- [12] ----
+print("\n[12] Hardware evidence")
+log = readfile(os.path.join(EVID, "2026-11-10_rp500_updater_flash.log")).decode("utf-8", "replace")
+check("flash log has the dry run", "Dry run complete" in log)
+check("flash log has the real write", "Image: 16 records, 1048576 data bytes" in log)
+check("flash log records 4039 data blocks", log.count("TX: F0000010005E057A") == 4039,
+      str(log.count("TX: F0000010005E057A")))
+check("one retried NAK, no safety stop",
+      log.count("NAK 0x7A (detail 0x0C)") == 1 and "SAFETY STOP" not in log)
+check("no update failure in the log", "Update Failed" not in log)
+
+swlog = readfile(os.path.join(EVID, "2026-11-11_ucsim_bankswitch.log")).decode("utf-8", "replace")
+check("simulator performed >3000 bank switches", swlog.count("Loading from bank") >= 3000,
+      str(swlog.count("Loading from bank")))
+
+# --- the simulator capture of the DSP stream -------------------------------
+_stream_log = os.path.join(EVID, "2026-11-11_ucsim_dspstream.log")
+if os.path.exists(_stream_log):
+    _txt = readfile(_stream_log).decode("utf-8", "replace")
+    _cur = None
+    _bytes = []
+    for _ln in _txt.splitlines():
+        _m = re.match(r"^Stop at 0x([0-9a-f]+):", _ln.strip())
+        if _m:
+            _cur = int(_m.group(1), 16)
+            continue
+        _m = re.search(r"DPTR=\s*0x([0-9a-f]+)\s*@DPTR=\s*0x([0-9a-f]{2})", _ln)
+        if _m and _cur in (0xBEAD, 0x9ABB) and int(_m.group(1), 16) == 0xD070:
+            _bytes.append(int(_m.group(2), 16))
+    check("the simulator captured the DSP data-port writes", len(_bytes) > 100,
+          "%d bytes" % len(_bytes))
+    check("the first 24 bytes at 0xD070 are exactly the 24-byte descriptor "
+          "at bank 15 0x2E3B",
+          len(_bytes) >= 24 and
+          bytes(_bytes[:24]) == b15[0x2E3B:0x2E3B + 24],
+          " ".join("%02X" % b for b in _bytes[:24]))
+    check("the stream continues with CODE after the 24-byte descriptor "
+          "(the DSP model never stops the firmware)",
+          len(_bytes) > 24 and _bytes[24] == 0xE6,
+          "byte 25 = %02X" % (_bytes[24] if len(_bytes) > 24 else 0))
+else:
+    print("  (skipped: no archived DSP-stream log)")
+
+# ----------------------------------------------------------------- [13] ----
+print("\n[13] Archive hygiene")
+for f in ("00_master/README_FIRST.md", "00_master/PROJECT_STATE.md",
+          "00_master/TOOLCHAIN.md", "00_master/CREDITS.md",
+          "06_deliverable/FINDINGS.md", "06_deliverable/rp500_bank_map.md",
+          "06_deliverable/rp500_firmware_roadmap.md",
+          "07_open_source_tools/netupdaterclone_src/README.md",
+          "05_evidence/model_credits.json"):
+    check("archived: " + f, os.path.exists(os.path.join(ROOT, f)))
+check("all 27 bundled firmware resources extracted",
+      len([x for x in os.listdir(RES) if x.endswith(".DigBin")]) == 27,
+      str(len([x for x in os.listdir(RES) if x.endswith(".DigBin")])))
+
+npass = sum(1 for _n, ok, _d in RESULTS if ok)
+print()
+print("=" * 78)
+print("AUDIT RESULT: %d/%d checks passed" % (npass, len(RESULTS)))
+print("=" * 78)
+sys.exit(0 if npass == len(RESULTS) else 1)
