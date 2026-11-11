@@ -46,6 +46,10 @@ python 04_analysis_scripts\audit_claims.py
 python 04_analysis_scripts\prove_claims.py
 git add -A
 git commit -m "what changed and why"
+
+# cut a version into 99_snapshot/ (manifest + bundle + notes + index)
+python 04_analysis_scripts\cut_snapshot.py
+python 04_analysis_scripts\cut_snapshot.py --check
 ```
 
 | Setting | Value | Why |
@@ -64,6 +68,13 @@ generated, binary, churn on every session; the importable per-bank dumps in
 
 The repository is local to this machine; there is no remote. If one is wanted:
 `git remote add origin <url>` + `git push -u origin main`.
+
+**Versions are kept in the folder too**, in `99_snapshot/` (untracked, so a
+snapshot never contains an older snapshot): one folder per version with a
+SHA-256 manifest and notes, plus a single cumulative `project.bundle` carrying
+the whole history. Cut and list them with
+`04_analysis_scripts/cut_snapshot.py` (`--check`). Full procedure, the
+copy-and-audit steps and the audit reading order: **`00_master/AUDIT_GUIDE.md`**.
 
 ## Archived in this project (no installation needed)
 

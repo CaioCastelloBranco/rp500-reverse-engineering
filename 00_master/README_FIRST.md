@@ -15,6 +15,13 @@ bytes that were analysed. `git log` / `git diff` / `git show <rev>:<path>` all
 work as usual; the routine is documented in `00_master/TOOLCHAIN.md`
 ("Version control").
 
+**Versions are also kept in the folder**, under `99_snapshot/` — one folder per
+version with a SHA-256 manifest, plus one cumulative `project.bundle` holding
+the full history. Cut a new one with
+`python 04_analysis_scripts/cut_snapshot.py`, list them with `--check`. The
+whole scheme, the copy-and-audit procedure and the reading order are in
+**`00_master/AUDIT_GUIDE.md`**.
+
 > The repository was created **after** the 2026-11-11 revision, so its first
 > commit is a *baseline* of the corrected state rather than a history. The
 > claims that changed in that revision, with a discriminating test for each,
@@ -48,6 +55,8 @@ Project root also contains `verify_all.py` — the self-contained checker that v
 | `verify_all.py` (root) | validates every documented claim against the artifacts |
 | `04_analysis_scripts/audit_claims.py` | independent claim-by-claim audit (re-derives each load-bearing fact) |
 | `04_analysis_scripts/prove_claims.py` | **proof ledger**: for each changed/new claim, the old wording, the new wording and a discriminating test against the artifacts (`05_evidence/claims_ledger.md`) |
+| `04_analysis_scripts/cut_snapshot.py` | cuts a **version** into `99_snapshot/` (manifest + bundle + notes + index); `--check` lists them |
+| `04_analysis_scripts/snapshot_manifest.py` | writes / verifies a byte-exact SHA-256 manifest of the tree |
 | `04_analysis_scripts/digbin_pack.py` | `.DigBin` pack / unpack / verify (byte-exact) |
 | `04_analysis_scripts/patch_cab_name.py` | renames a cabinet in the firmware image |
 | `04_analysis_scripts/patch_updater.py` | adds the 2.1 revision to the updater bundle |

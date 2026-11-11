@@ -29,6 +29,7 @@ RP500's DSP convolve a user IR?) is now *testable* rather than speculative.
 | 13 | Archive self-verification | `python verify_all.py` → **253/253** |
 | 14 | **Version control**: the whole archive is a git repository (`main`, tag `baseline-2026-11-11`), stored byte-exact | `00_master/TOOLCHAIN.md` "Version control" |
 | 15 | **Proof of the 2026-11-11 correction**: 7 claims, each with a discriminating test; 7/7 new hold, 0/7 old hold | `05_evidence/claims_ledger.md`, `04_analysis_scripts/prove_claims.py` |
+| 16 | **Version store inside the folder**: one folder per version with a SHA-256 manifest, plus one cumulative history bundle | `99_snapshot/`, `00_master/AUDIT_GUIDE.md`, `04_analysis_scripts/cut_snapshot.py` |
 
 ## 2. Closed paths — do not redo these
 

@@ -44,7 +44,7 @@ python 04_analysis_scripts\cut_snapshot.py --check
 
 # verify the CURRENT tree against one version's manifest
 python 04_analysis_scripts\snapshot_manifest.py --verify `
-       --manifest 99_snapshot\versions\2026-11-11_941da76\MANIFEST.sha256
+       --manifest 99_snapshot\versions\2026-11-11_9144fe9\MANIFEST.sha256
 ```
 
 `snapshot_manifest.py --verify` reports **missing / extra / changed** and ends
@@ -74,11 +74,11 @@ the bytes, the three gates cover the behaviour.
 ## Getting an old version back
 
 ```powershell
-git clone 99_snapshot\project.bundle RP500-2026-11-11
-cd RP500-2026-11-11
-git checkout 2026-11-11_941da76     # or: git checkout <tag>
+git clone 99_snapshot\project.bundle RP500-v2026-11-11
+cd RP500-v2026-11-11
+git checkout v2026-11-11          # or a version folder name: 2026-11-11_9144fe9
 git log --oneline --graph
-git show <tag>:06_deliverable/FINDINGS.md
+git show v2026-11-11:06_deliverable/FINDINGS.md
 ```
 
 ## Reading order for an auditor
