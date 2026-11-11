@@ -318,6 +318,34 @@ match the table; count 128.
 **Also fixed:** `04_analysis_scripts/platform.py` shadowed Python's stdlib
 `platform` module; renamed `rp500_platform_survey.py`.
 
+---
+
+## 13. S3b hardware candidate (2026-11-11)
+
+Built on the **CAIO4X12** last-known-good image, not the stock image, so the
+unit's cab 24 keeps its name. Adds only the production gate (scan `0xF6AA`
+for `00 02 49` = 585), the source block, and a **128-tap unit impulse**.
+
+| | |
+|---|---|
+| flat image | `09_builds/rp500_v20_s3b_impulse.bin` |
+| container | `09_builds/rp500_v20_s3b_impulse.DigBin` |
+| sha256 | `be967671a8c8bd16388c6351c3a08626db508c43f5d07323ffbfee77b4838c4f` |
+| delta | **684 bytes, all bank 15** |
+| impulse | tap 0 = `0x7FFFFF0`, taps 1–127 = 0 |
+| updater | `09_builds/updater_2.2/...exe` (revision 2.2; embedded image verified) |
+
+**Design:** IR on **CAIO4X12** (585); **Direct** (570) stays the dry
+reference and the stock path. The impulse should make CAIO4X12 **flat/dry**
+like Direct if the DSP renders the block. The static CAIO4X12 model may still
+be selected; the **stock CAIO4X12** image is the baseline that separates
+"ignored" from "rendered".
+
+**Status:** built and verified in uCsim on the CAIO4X12 base (stock path:
+exact 24-byte descriptor, no `0xF5`, counter `0x0018`, 2 passes). **Flash
+pending user action**; steps and restore in
+`05_evidence/2026-11-11_s3b_checkpoint.md` §6.
+
 **Two more corrections from this pass.** (a) The preset descriptor pointer
 table is at **XRAM `0xF912 + 2*i`**, not `0xF9F2`; the walker at `0xD8C4`
 doubles the index with `ADD A,ACC` (`25 e0`), adds `#0x12`, then `ADDC #0xF9`.

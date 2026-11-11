@@ -1,8 +1,9 @@
 # CHECKPOINT — 2026-11-11 — S3b host logic PASS, paused before hardware
 
 **Status:** the host half of the cabinet-conditional user-IR experiment is
-built and proved in uCsim. No hardware was touched for this build. Tests are
-held on request; this file records the exact stopping point.
+built and proved in uCsim. The **hardware candidate and updater 2.2 are built
+and verified**; the unit has **not** been flashed yet — that is the pending
+user action. This file records the exact stopping point.
 
 ---
 
@@ -73,9 +74,25 @@ The production gate (`s3b_gate.asm`) contains the **real scan** for
 
 ## 4. Exact stopping point
 
-**Stopped after:** the uCsim PASS for both cases.
-**Not started:** the hardware candidate image, the IR encoding for the first
-hardware run, and the flash/restore cycle.
+**Stopped after:** the uCsim PASS for both cases, plus the candidate image
+and updater 2.2 (both verified). **Not started:** the physical flash and the
+listen test.
+
+The candidate is the **CAIO4X12** last-known-good image plus the production
+gate, source block and a **128-tap unit-impulse** table:
+
+| | |
+|---|---|
+| flat image | `09_builds/rp500_v20_s3b_impulse.bin` (1 MB) |
+| container | `09_builds/rp500_v20_s3b_impulse.DigBin` (0x100084) |
+| sha256 | `be967671a8c8bd16388c6351c3a08626db508c43f5d07323ffbfee77b4838c4f` |
+| delta | **684 bytes, all bank 15** |
+| updater | `09_builds/updater_2.2/Digitech.RP.Series.Firmware.Updater.exe` (revision 2.2) |
+| first tap | `07 ff ff f0` (`0x7FFFFF0`), rest zero |
+
+The updater's embedded image was verified byte-for-byte against the candidate
+(same SHA). The stock path on the CAIO4X12 base still sends the exact 24-byte
+descriptor (uCsim PASS).
 
 ### Test results (last run)
 
@@ -109,20 +126,34 @@ python 04_analysis_scripts/s3b_cab_trigger.py --runs 16000
 
 ## 6. Exact next step (when we resume)
 
-1. **Choose the first IR:** zeros (dry/silent), a unit impulse (flat), or a
-   real WAV. 128 taps = 512 bytes (the S3a-proven length); 208 taps = 832
-   bytes (the loader's **mono** path). The loader has a **`mono/left toggle`**:
-   mono → 208, otherwise 128 with the mono/left signal duplicated. The archive
-   encoder currently hard-codes 128 and reads the left channel only.
-2. **Build the hardware candidate** with the production gate and the chosen
-   IR. Keep the stock image; validate the stock path in uCsim first.
-3. **Flash** via the same updater, select `GSP2101 Clean Tube`, listen.
-4. **Interpret:**
-   * no fire → the cab value is not at `0xF6AA` as 585; next trace the
-     `0x2D`/DSP cab path. No risk.
-   * fires, cab sounds dry/changes → the DSP accepted and rendered the block.
-   * fires, no change → the DSP received it but did not render it (the gate).
-5. **Restore** the stock image through the same updater.
+**The candidate is built. The next action is the physical flash (user).**
+
+1. Power the RP500, connect USB, leave it in normal mode.
+2. Run `09_builds/updater_2.2/Digitech.RP.Series.Firmware.Updater.exe`.
+3. Scan → RP500 at **2.0** → select revision **2.2** → flash. Do not
+   disconnect. Wait for the result page; the unit reboots.
+4. On the unit, use a **known preset with an amp** (not Direct):
+   * select **GSP2101 Clean Tube** (or Sat Tube) → cab **CAIO4X12** (585);
+     the gate applies the impulse;
+   * change the cab to **Direct** (570) → the gate does not fire → dry
+     reference;
+   * change back to **CAIO4X12** → the impulse again.
+5. **Record** both (Direct and CAIO4X12). The impulse should make CAIO4X12
+   **flat/dry**, like Direct, if the DSP renders it. The **stock CAIO4X12**
+   (unpatched image) is the static-cab baseline.
+6. **Interpret:**
+   * patched CAIO4X12 == stock CAIO4X12 → the DSP ignored the block;
+   * patched CAIO4X12 ≈ Direct → the IR replaced the cab model;
+   * patched CAIO4X12 == stock + something → the IR was added on top;
+   * silence/hang → the DSP rejected the block.
+7. **Restore** if needed: `09_builds/updater_2.1` (CAIO4X12, no gate), or the
+   stock image through the updater's "show all" filter.
+8. If no change, the next variant is **descriptor first, then IR**; if that
+   also fails, compare the GSP's variable-length setup command to the RP500's
+   descriptor setup.
+
+The log lands next to the updater:
+`09_builds/updater_2.2/Digitech RP Series Firmware Updater.log`.
 
 ---
 

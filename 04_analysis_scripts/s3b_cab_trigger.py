@@ -68,7 +68,7 @@ def assemble(name):
     return bytes(mem.get(i, 0xFF) for i in range(lo, hi + 1))
 
 
-def build(img_cab, gate_name="s3b_gate"):
+def build(img_cab, gate_name="s3b_gate", table=None):
     gate = assemble(gate_name)
     source = assemble("s3b_source")
     assert len(gate) <= TABLE_AT - GATE_AT, "gate too large: %d" % len(gate)
@@ -93,8 +93,11 @@ def build(img_cab, gate_name="s3b_gate"):
     out[base + GATE_AT:base + GATE_AT + len(gate)] = gate
     out[base + SOURCE_AT:base + SOURCE_AT + len(source)] = source
 
-    vals = [b for b in range(256) if b != 0xF5]
-    table = bytes(vals[i % len(vals)] for i in range(N_BYTES))
+    if table is None:
+        vals = [b for b in range(256) if b != 0xF5]
+        table = bytes(vals[i % len(vals)] for i in range(N_BYTES))
+    if len(table) != N_BYTES:
+        raise ValueError("IR table must be %d bytes, got %d" % (N_BYTES, len(table)))
     out[base + TABLE_AT:base + TABLE_AT + N_BYTES] = table
 
     # find the gate's terminator store: 90 D0 70 74 F5 F0
@@ -187,12 +190,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", type=int, default=3000)
     ap.add_argument("--case", choices=("both", "target", "stock"), default="both")
+    ap.add_argument("--base-image", default=FW,
+                    help="flat 1 MB base (default: stock rp500_v20.bin)")
     args = ap.parse_args()
     if not os.path.exists(S51):
         print("FAIL: uCsim not found at", S51)
         return 1
 
-    img = open(FW, "rb").read()
+    img = open(args.base_image, "rb").read()
     prod = build(img, "s3b_gate")
     test = build(img, "s3b_gate_test")
     print("production gate %d bytes, test gate %d bytes, source %d bytes, table @0x%04X"
