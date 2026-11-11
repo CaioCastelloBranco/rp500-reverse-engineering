@@ -204,7 +204,8 @@ These were produced by REA's Ghidra P0 provider on the C59 binary. Key recovered
 | `gsp1101_to_rp500_feasibility.md` | Complete feasibility assessment — verdict, evidence, gaps, ratings, PoC plan, suggestions |
 | `rp500_firmware_roadmap.md` | Build roadmap for a patched RP500 firmware (Phase 0-2 + S1–S5, revised risk register) |
 | `FINDINGS.md` | Concise findings, the corrected model, and what remains open |
-| `rp500_storage.md` | **Where the RP500 keeps its 100 user presets** — and why there is no host-side store (roadmap S2) |
+| `rp500_storage.md` | **Where the RP500 keeps its 100 user presets** — what is measured, and what is still open (roadmap S2) |
+| `rp500_preset_protocol.md` | **The RP500's preset protocol**, recovered from gdigi: message IDs, `MOVE_PRESET` framing, storage back-ends (roadmap S2b) |
 | `rp500_bank_map.md` | Bank map: bank select, code/data map, free space, bank stubs |
 | `usercab_encode.py` | Verified reimplementation of the C59 WAV→2048-byte record encoder; `--selftest` passes (4 cases) |
 
@@ -355,7 +356,7 @@ outside it is load-bearing:
 literature quotes, the carved assembly, the extracted updater resources, the
 simulation logs, the credits snapshot, the bank map and the build artifacts.
 `python 04_analysis_scripts/audit_claims.py` is a second, independent pass
-(102 assertions) that re-derives every load-bearing claim — the DSP stream
+(106 assertions) that re-derives every load-bearing claim — the DSP stream
 sources and their code/XRAM classification, the 24-byte parameter descriptor,
 the 113-byte configuration block, the GSP's variable-length path, the stall
 abort — straight from the images, plus the simulator capture of the real DSP

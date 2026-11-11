@@ -3,10 +3,12 @@
 **Question:** the RP500 stores 100 user presets and 100 factory presets. A user
 cab would have to live somewhere too. Where?
 
-**Answer:** **not in the RP500's flash, not in RAM, and not in any external
-data device.** By elimination the presets live **inside the AudioDNA2 DSP**, and
-the natural carrier for a user IR is the **bulk preset service the RP500
-already has over MIDI**.
+**Answer:** **not in the RP500's flash and not in RAM.** The device has a
+**bulk preset service** with several storage back-ends; "save preset" is one
+`MOVE_PRESET` message (`0x39`), and its framing is now known exactly
+(`rp500_preset_protocol.md`). The user bank's physical store is still open —
+it is *not* the firmware flash and *not* XRAM, and the leading candidate is a
+**serial (SPI/I²C) device**, which the XDATA map cannot see.
 
 Everything below is re-derived by
 `04_analysis_scripts/rp500_memmap.py` and `04_analysis_scripts/audit_claims.py`
@@ -70,74 +72,101 @@ not to a paged device.
 
 ⇒ **The firmware keeps no persistent data of its own.**
 
-## 3. No external data device is driven
+## 3. No **MOVX-visible** external device is driven
 
-No `MOVX` in the firmware targets a paged or aliased range; the only
-external devices the 8051 talks to are the **AudioDNA2** (window `0xD000` and
-the command ports) and its own program memory (the 1 MB flash, read with
-`MOVC`). There is no SPI/I²C bit-banging driver and no external EEPROM.
+No `MOVX` in the firmware targets a paged or aliased range; the only external
+devices the 8051 talks to *through the memory bus* are the **AudioDNA2**
+(window `0xD000` and the command ports) and its own program memory (the 1 MB
+flash, read with `MOVC`).
 
-## 4. Therefore: the presets are inside the DSP
+**This does not rule out a serial device.** A bit-banged SPI/I²C store never
+appears in the XDATA map, and the firmware's own `ERASE ` (bank 7 `0x3FBD`),
+`FLERR ` (bank 15 `0x524C`), `BUSY ` and `FACT RST  ` strings are exactly what
+such a driver emits. See `rp500_preset_protocol.md` §5 for why this matters.
+
+## 4. The deduction, and its revision
 
 With (1) flash fully committed to firmware, (2) no RAM store and (3) no
-external device, the only place left for 100 user presets *and* 100 factory
-presets is **inside the AudioDNA2 DSP**. The 8051's job is to push parameter
-values to it; the DSP holds the sounds.
+MOVX-visible external device, the only place left *inside the MAP* was the
+**AudioDNA2 DSP**. That was S2's first answer.
 
-That is consistent with what the DSP is seen to do elsewhere: it is a **data
-source**, not only a sink.
+**It has since been revised — see `rp500_preset_protocol.md` §5.** gdigi (the
+archived open-source host tool) speaks the RP500's preset protocol, and its
+bank list contains `PRESETS_MEDIA_CARD` (3) and `PRESETS_EXTERNAL` (6) — i.e.
+the platform has **more than one persistent preset back-end**. And fact (3)
+above is **too strong as stated**: the XDATA map only proves there is no
+**MOVX-visible** device. A **bit-banged serial store (SPI/I²C) is invisible to
+it** — and the firmware's own strings `ERASE ` (bank 7 `0x3FBD`), `FLERR `
+(bank 15 `0x524C`), `BUSY ` and `FACT RST  ` are exactly what such a driver
+emits.
+
+The corrected statement:
+
+> The RP500 has **no MOVX-visible store**. That does not rule out a serial one.
+> The platform has at least three kinds of preset back-end (system, user,
+> media-card/external) and the device implements at least two — `MOVE_PRESET`
+> branches on the bank code and sends the user bank to one routine and every
+> other bank to another.
+
+So the user-preset store is most likely an **external serial flash/EEPROM
+driven from bank 7**, not XRAM and not the AudioDNA2. The DSP is still a data
+*source* (below), but it is not where the presets are proven to live.
+
+What *is* established about the DSP holds: it hands data back as well as
+taking it.
 
 - The **GSP1101 pulls blocks out of the DSP**: `MOVX A,@DPTR` on `0xD070`,
   storing into `XRAM 0x24FE+index` (C63 bank 15 `0x2F83`–`0x2F9F`).
 - The **RP500 reads `0xD070` back** in its own stream routine: bank 15
   `0xBE8F`, bank 14 `0x9A9D`.
 
-⇒ The AudioDNA2 is a peer that hands data back. That is exactly what a
-preset store needs.
+## 5. The carrier for a user IR exists — and it is now decoded
 
-## 5. The carrier for a user IR already exists
+The RP500 firmware contains a **bulk preset service**, and gdigi proves it is
+a working, shipping client of it. The firmware's message names
+(`PRESET  `, `RESTORE   `, `RESTORED  `, `ALL DONE`, `BULKERR1`,
+`PID %04X  `, `POS     %02X`) are the status side of that service; the
+**message IDs and framing are in `rp500_preset_protocol.md`**:
 
-The RP500 firmware contains a **bulk preset service** — the MIDI messages the
-unit uses to dump and restore its presets to a PC:
+- fill the edit buffer with `RECEIVE_PRESET_PARAMETERS` (`0x2D`), or pull a
+  whole preset with `REQUEST_PRESET` (`0x2A`);
+- commit a slot with `MOVE_PRESET` (`0x39`), payload
+  `<srcBank> <srcIndex> <dstBank> <dstIndex> <name>\0 <flags>`;
+- dump/restore everything with `REQUEST_BULK_DUMP` (`0x18`).
 
-| string | where |
-|---|---|
-| `PRESET  `, `RESTORE   `, `RESTORED  `, `ALL DONE` | bank 15 `0x5267`, `0x525C`, `0x528B`, `0x5282` |
-| `BULKERR1`, `PID %04X  `, `POS     %02X` | bank 15 `0x5279`, `0x5234`, `0x523F` |
-| `FACT RST  `, `FLERR `, `BUSY `, `ERASE ` | bank 15 `0x52A8`, `0x524C`; bank 7 `0x3FBD` |
-
-So the unit can already (a) receive a block of preset data over MIDI, (b) store
-it, and (c) hand it back out. **That is the path a user IR should use** — not
-a new flash slot, because there is no free flash, and not X-Edit (X-Edit has
-its own table and does not reflect firmware cab names).
+**That is the path a user IR should use** — the RP500's own protocol, not the
+GSP's Jcabinet protocol: no Super7 packing, no checksum, no new protocol
+class, and gdigi already speaks it.
 
 ## 6. What this changes in the port plan
 
-| | Before S2 | After S2 |
+| | Before S2 | After S2 + S2b |
 |---|---|---|
-| Where does the 2048-byte user-cab record live? | "a flash slot beside the presets" — **wrong, there is no such slot** | **inside the DSP**, delivered over the existing bulk MIDI service |
-| Storage work in S4 | write 10 × 2048 B to a flash area | receive over MIDI → hand to the DSP; the DSP keeps the slots |
-| Is a new flash-write primitive needed? | assumed yes | **no** |
-| What is the gate? | "can the DSP render an IR?" | **unchanged and now sharper** — the IR must go into the DSP's own memory, and the DSP must convolve with it |
+| Where does the 2048-byte user-cab record live? | "a flash slot beside the presets" — **there is no such slot** | in whichever back-end the user bank uses. Not in the firmware flash (measured), not in XRAM (measured); the platform's user/media-card/external back-ends are the candidates |
+| Transport for a user IR | the GSP's Jcabinet protocol (`0x7A`/`0x73`, Super7, XOR checksum) | **the RP500's own preset protocol** — `0x2D` to fill the edit buffer, `0x39` to commit. Framing known exactly; gdigi is a working client |
+| Storage work in S4 | write 10 × 2048 B to a flash area | implement/reuse the preset transport; the *device* owns the slot storage |
+| Is a new flash-write primitive needed? | assumed yes | **no** — the device already stores presets; the host never writes the store directly |
+| What is the gate? | "can the DSP render an IR?" | **unchanged and now sharper** — the copy has to reach the DSP and be convolved with |
 
 ## 7. What is *not* proved here (honest limits)
 
-- The exact code that stores a preset was **not** located. "The presets live
-  inside the DSP" is a **deduction** from (1)+(2)+(3) plus the DSP-is-a-source
-  observation — not a direct sighting of a preset-save routine.
-- The one alternative not fully excluded: the DSP window (`0xD000`–`0xDFFF`)
-  could in principle alias an EEPROM behind the DSP. Nothing in the firmware
-  writes a contiguous block there, so that is unlikely, but it is not excluded
-  by this analysis.
-- The bulk preset service's **framing** (message IDs, block size, checksum)
-  has not been decoded — only its message names are known. That is the next
-  piece of work, and it is directly reusable: whatever framing carries a preset
-  can carry a user IR.
+- **Where the user bank physically lives is still open.** It is *not* the
+  firmware flash and *not* XRAM (both measured), but the serial-back-end
+  hypothesis is a *hypothesis*: no SPI/I²C driver was located. This is the
+  single biggest open item after the DSP gate.
+- The `MOVE_PRESET` **USER branch was not followed to the store.** It goes
+  bank 7 `0xABD2` → `LCALL 0B4B` (with `R7 = 0x3B`) → target `0xD8AD`; the
+  trail stops there.
+- **S2's first answer ("inside the AudioDNA2") was wrong** — it rested on
+  "no external device", which the MOVX map cannot establish. Recorded here
+  rather than quietly dropped.
+- The `RECEIVE_PRESET_PARAMETERS` payloads carry *parameter values*, so a
+  user IR cannot ride the parameter path as-is; it needs its own message or a
+  reserved parameter range. That is a design question for S4.
 
 ## 8. Next step
 
-**Decode the bulk preset service** (message IDs `0xEA`–`0xEF` in the table at
-bank 15 `0x51FA`, the masks `0x1F/0x3F/0x7F/0xFF` at `0x51F0`, and the
-handlers behind `PRESET`/`RESTORE`). That yields the transport a user IR would
-use — and it is *host-side only*, so it can be done entirely in the simulator
-before anything is flashed.
+**Locate the serial store.** Read the USER branch of `MOVE_PRESET` (bank 7
+`0xABD2` → `0x0B4B` → `0xD8AD`) through to the routine that emits `ERASE ` /
+`FLERR `, and identify the physical device and its address layout. Bounded,
+static, and it answers the last storage question.

@@ -192,7 +192,21 @@ The supplied firmware images do **not** contain an obvious DSP microcode blob or
 
 ### Protocol / documentation
 
-The RP500 editor and its SysEx protocol are not in the supplied set. The GSP1101 side is now fully recovered: the IR file format, the 2048-byte record (§11) and the complete wire protocol — handshake, `0x7A` chunks, `0x73` commit, Super7 packing and checksum (§11.7). The device-side service strings (`SEND BLOCK`, `USER_CAB %D`) are in §2.3. What is still missing is the RP500's own SysEx/command vocabulary — the RP500 has no `USER_CAB` handler, so the host patch must define one (§3). No further capture is needed to reproduce the GSP1101 transfer.
+The GSP1101 side is fully recovered: the IR file format, the 2048-byte record
+(§11) and the complete wire protocol — handshake, `0x7A` chunks, `0x73`
+commit, Super7 packing and checksum (§11.7). The device-side service strings
+(`SEND BLOCK`, `USER_CAB %D`) are in §2.3.
+
+> **Correction (2026-11-11).** An earlier draft said "the RP500 editor and its
+> SysEx protocol are not in the supplied set … the RP500's own SysEx/command
+> vocabulary [is] still missing". **That is wrong — it was in the archive all
+> along.** `07_open_source_tools/gdigi/` is the open-source RP500 host tool, and
+> its message IDs match the RP500 firmware's MIDI dispatch table (bank 7
+> `0x699E`) **12 of 12**. The vocabulary is recovered in
+> `rp500_preset_protocol.md`: preset save is `MOVE_PRESET` (`0x39`), parameter
+> push is `RECEIVE_PRESET_PARAMETERS` (`0x2D`), dump is `REQUEST_BULK_DUMP`
+> (`0x18`). The port therefore uses the **RP500's own protocol**, not the GSP's
+> Jcabinet framing — no Super7, no XOR checksum, no new message class.
 
 ---
 
@@ -1004,7 +1018,7 @@ feature to C54+.
 ### 13.10 The corrected DSP model (2026-11-11 re-verification)
 
 A second, targeted re-verification of every load-bearing claim (script:
-`04_analysis_scripts/audit_claims.py`, 102/102) changed the **shape of the port**
+`04_analysis_scripts/audit_claims.py`, 106/106) changed the **shape of the port**
 — not the gate. The findings:
 
 **1. The RP500's DSP payload is a 24-byte parameter descriptor.**

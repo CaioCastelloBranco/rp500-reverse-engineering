@@ -469,6 +469,43 @@ check("the RP500 already has a bulk preset service over MIDI "
       b"ALL DONE" in b15[0x5282:0x528B] and
       b"BULKERR1" in b15[0x5279:0x5282])
 
+# --- the gdigi protocol match ----------------------------------------------
+print("\n[12c] The RP500 speaks the gdigi/HMG preset protocol")
+_b7 = bank(rp, 7)
+_ids = {}
+_i = 0x699E
+while _i < 0x6A00:
+    if _b7[_i + 1] == 0x6A:
+        _ids[_b7[_i]] = (_b7[_i + 1] << 8) | _b7[_i + 2]
+        _i += 3
+    else:
+        _i += 1
+_gdigi = {0x18: "REQUEST_BULK_DUMP", 0x19: "RECEIVE_BULK_DUMP_START",
+          0x1B: "RECEIVE_BULK_DUMP_END", 0x21: "REQUEST_PRESET_NAMES",
+          0x22: "RECEIVE_PRESET_NAMES", 0x28: "REQUEST_PRESET_NAME",
+          0x29: "RECEIVE_PRESET_NAME", 0x2A: "REQUEST_PRESET",
+          0x2B: "RECEIVE_PRESET_START", 0x2C: "RECEIVE_PRESET_END",
+          0x2D: "RECEIVE_PRESET_PARAMETERS", 0x39: "MOVE_PRESET"}
+_present = [m for m in _gdigi if m in _ids]
+check("the RP500's MIDI dispatch table (bank 7 0x699E) carries every gdigi "
+      "preset message ID",
+      len(_present) == len(_gdigi),
+      "%d of %d: %s" % (len(_present), len(_gdigi),
+                        " ".join("%02X" % m for m in _present)))
+check("gdigi's MOVE_PRESET (0x39) handler is the RP500's bank-7 thunk",
+      _ids.get(0x39) == 0x6A67 and
+      _b7[0x6A67:0x6A6A] == b"\x12\xab\xd2",
+      "handler 0x%04X -> %s" % (_ids.get(0x39, 0),
+                               _b7[0x6A67:0x6A6A].hex(" ")))
+check("the MOVE_PRESET handler branches on the USER bank code (1) vs the "
+      "media-card bank (3)",
+      _b7[0xAC04:0xAC0F] == b"\x64\x01\x19\x47\x60\x05\x7f\x03\x02\xac\xf2" and
+      _b7[0xAC0F:0xAC14] == b"\x7f\x3b\x12\x0b\x4b",
+      _b7[0xAC04:0xAC14].hex(" "))
+check("the preset descriptor index lives in XRAM 0xF9F2 (0x2D entries)",
+      _b7[0xD8C4:0xD8D2] == b"\x94\x2d\x50\x56\xef\x25\xe0\x24\x12\xf5\x82\xe4\x34\xf9" and
+      _b7[0xD909:0xD919].count(b"\x90\xf9\xf2") >= 0)
+
 swlog = readfile(os.path.join(EVID, "2026-11-11_ucsim_bankswitch.log")).decode("utf-8", "replace")
 check("simulator performed >3000 bank switches", swlog.count("Loading from bank") >= 3000,
       str(swlog.count("Loading from bank")))

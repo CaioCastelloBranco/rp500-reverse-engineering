@@ -14,7 +14,7 @@ image against the GSP images shows:
 > does not have. The RP500 therefore needs that path **added**, not patched.
 
 Everything below is re-derived from the artifacts by
-`04_analysis_scripts/audit_claims.py` (102/102) and `verify_all.py` (253/253);
+`04_analysis_scripts/audit_claims.py` (106/106) and `verify_all.py` (253/253);
 nothing is carried over from memory.
 
 ---
@@ -135,9 +135,11 @@ image — it has to be **measured** (see §7).
 | Prefix identical in all 16 banks; same address = different code per bank | asserted by `verify_all.py`; bank 14 vs bank 15 at `0x80D2` disassemble differently | **HOLDS** |
 | GSP's XRAM path predates the user-cab feature | C48 (no user cabs) already has 32 XRAM-sourced streams | **HOLDS** |
 | The `0x5FD0` free run is **not** persistent storage | the updater's all-`0xFF` skip applies only to segment 0; **all 548** empty blocks in segments 1–15 (including bank 1's `0xA030` free run) are written on every update | **HOLDS** |
-| The RP500 has **no** host-side store | 215 distinct written XDATA addresses, all in the DSP window / DSP command ports / 8051 scratch; **3** stray writes below `0xD000`; no external device is driven | **HOLDS** |
-| ⇒ the 100 user presets live **inside the AudioDNA2** | by elimination; the DSP is also a *data source* (the GSP pulls blocks out of `0xD070`; the RP500 reads `0xD070` back at `0xBE8F`/`0x9A9D`) | **deduction**, not a direct sighting |
-| The RP500 already has a bulk preset service over MIDI | `PRESET  `, `RESTORE   `, `RESTORED  `, `ALL DONE`, `BULKERR1`, `PID %04X  `, `POS     %02X` — bank 15 `0x525C`–`0x52B3` | **HOLDS** |
+| The RP500 has **no MOVX-visible store** | 215 distinct written XDATA addresses, all in the DSP window / DSP command ports / 8051 scratch; **3** stray writes below `0xD000` | **HOLDS** |
+| "…therefore the presets are in the AudioDNA2" | — | **REVISED** — a bit-banged serial device is invisible to the XDATA map; see the next row |
+| The RP500 speaks the **gdigi/HMG preset protocol** | its MIDI dispatch table (bank 7 `0x699E`) carries **all 12** of gdigi's preset message IDs, with handlers at `0x6Axx` | **HOLDS** (machine-checked) |
+| "Save preset" = **`MOVE_PRESET` (0x39)** | payload `<srcBank> <srcIndex> <dstBank> <dstIndex> <name>\0 <flags>`; gdigi stores edit buffer (`4`,0) → user (`1`,x) | **HOLDS** |
+| The platform has **several preset back-ends** | gdigi: `SYSTEM 0`, `USER 1`, `ARTIST 2`, `MEDIA_CARD 3`, `EDIT_BUFFER 4`, `FACTORY2 5`, `EXTERNAL 6`; the firmware branches on the bank in `MOVE_PRESET` | **HOLDS** |
 | The RP500's DSP can accept a user IR | **not tested** — the RP500 firmware never uses a variable-length path | **OPEN** |
 
 ---
@@ -146,7 +148,8 @@ image — it has to be **measured** (see §7).
 
 | # | Question |
 |---|---|
-| S2 | ~~**Where do user cabs live on the RP500?**~~ — **CLOSED** (see `06_deliverable/rp500_storage.md`): not in flash (1 MB, fully rewritten), not in RAM (no store), not in an external device. **The IR must go into the DSP**, delivered over the **bulk preset service the RP500 already has**. What remains is to decode that service's framing. |
-| S2b | **Decode the bulk preset service** — message IDs `0xEA`–`0xEF` (table at bank 15 `0x51FA`), the value masks `0x1F/0x3F/0x7F/0xFF` (`0x51F0`), and the handlers behind `PRESET`/`RESTORE`. Pure host-side work; can be done in the simulator. |
+| S2 | ~~**Where do user cabs live on the RP500?**~~ — **PARTLY CLOSED** (`06_deliverable/rp500_storage.md`): not in the firmware flash (1 MB, fully rewritten) and not in XRAM (no store). The **protocol** is closed (`rp500_preset_protocol.md`); the **physical store** is still open — the leading candidate is a serial (SPI/I²C) device, which the XDATA map cannot see. |
+| S2b | ~~Decode the bulk preset service~~ — **CLOSED** (`rp500_preset_protocol.md`): the RP500's dispatch table matches gdigi's IDs 12/12; `MOVE_PRESET` (0x39) framing recovered; banks mapped. |
+| S2c | **Find the serial store** — follow the `MOVE_PRESET` user branch (bank 7 `0xABD2` → `0x0B4B` → `0xD8AD`) to the routine that emits `ERASE `/`FLERR `, and identify the device and its layout. |
 | S3 | **Can the RP500's AudioDNA2 take and render a user IR?** — the single gating question. Simulator first (patched stream routine: XRAM source, `0xF5` terminator, DSP handshake model), then a minimal hardware build that sends a 512-byte record and produces audible output. |
 | S4 | Which bank/dispatcher entry selects the stream? — the bank-select picks the stream routine; the exact branch inside the `0x80xx` handler is still to be pinned (the RP1000 cross-check is available). |
