@@ -89,8 +89,8 @@ def write_manifest(root):
     return 0
 
 
-def verify_manifest(root):
-    out_path = os.path.join(root, MANIFEST_REL)
+def verify_manifest(root, manifest_path=None):
+    out_path = manifest_path or os.path.join(root, MANIFEST_REL)
     if not os.path.exists(out_path):
         print("FAIL: no manifest at %s" % out_path)
         return 2
@@ -140,12 +140,15 @@ def main():
     g.add_argument("--write", action="store_true")
     g.add_argument("--verify", action="store_true")
     ap.add_argument("--root", default=DEFAULT_ROOT)
+    ap.add_argument("--manifest", default=None,
+                    help="path to a manifest (default: 99_snapshot/MANIFEST.sha256)")
     args = ap.parse_args()
     root = os.path.abspath(args.root)
     if not os.path.isdir(root):
         print("FAIL: not a directory: %s" % root)
         return 2
-    return write_manifest(root) if args.write else verify_manifest(root)
+    man = os.path.abspath(args.manifest) if args.manifest else None
+    return write_manifest(root) if args.write else verify_manifest(root, man)
 
 
 if __name__ == "__main__":

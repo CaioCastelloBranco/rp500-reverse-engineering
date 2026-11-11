@@ -1,0 +1,107 @@
+# Version store and audit guide
+
+The project has no remote, so **versions are kept inside this folder**, under
+`99_snapshot/`. This file is the stable, tracked guide; the store itself is
+untracked (`.gitignore`) so a snapshot never contains an older snapshot.
+
+```
+99_snapshot/
+    README.md                      generated index of every version cut
+    project.bundle                 cumulative git history (all versions)
+    versions/
+        2026-11-11_941da76/
+            MANIFEST.sha256        byte-exact content of that version
+            NOTES.md               commit, tag, sizes, gate results
+```
+
+**One bundle serves every version.** The history is cumulative, so rather than
+storing another 220 MB copy of the tree per version, each version keeps a
+**manifest** (a text file of SHA-256 hashes) and the bundle keeps the content.
+Clone the bundle and check out a tag to get any version back exactly.
+
+## Cutting a version
+
+```powershell
+cd D:\OPENCODE\RP500
+python verify_all.py                        # 253/253
+python 04_analysis_scripts\audit_claims.py  # 106/106
+python 04_analysis_scripts\prove_claims.py  #   7/7
+
+git add -A
+git commit -m "what changed"
+git tag -a v2026-11-11 -m "why this version matters"
+
+python 04_analysis_scripts\cut_snapshot.py  # manifest + bundle + notes + index
+```
+
+`cut_snapshot.py` refuses to cut a dirty tree (use `--force` to override),
+re-runs the three gates itself and records their results in `NOTES.md`.
+
+## Listing and verifying
+
+```powershell
+python 04_analysis_scripts\cut_snapshot.py --check
+
+# verify the CURRENT tree against one version's manifest
+python 04_analysis_scripts\snapshot_manifest.py --verify `
+       --manifest 99_snapshot\versions\2026-11-11_941da76\MANIFEST.sha256
+```
+
+`snapshot_manifest.py --verify` reports **missing / extra / changed** and ends
+with `VERDICT: IDENTICAL` or `VERDICT: DIFFERS`. It works on a copy:
+
+```powershell
+python 04_analysis_scripts\snapshot_manifest.py --verify `
+       --root E:\audit\RP500 `
+       --manifest E:\audit\RP500\99_snapshot\versions\<folder>\MANIFEST.sha256
+```
+
+## Taking an audit copy off the machine
+
+```powershell
+robocopy D:\OPENCODE\RP500  E:\audit\RP500  /E /COPY:DAT /DCOPY:T /R:1 /W:1
+cd E:\audit\RP500
+python 04_analysis_scripts\snapshot_manifest.py --verify `
+       --manifest 99_snapshot\versions\<folder>\MANIFEST.sha256
+python verify_all.py
+python 04_analysis_scripts\audit_claims.py
+python 04_analysis_scripts\prove_claims.py
+```
+
+Byte-identical **and** behaviourally identical is the bar: the manifest covers
+the bytes, the three gates cover the behaviour.
+
+## Getting an old version back
+
+```powershell
+git clone 99_snapshot\project.bundle RP500-2026-11-11
+cd RP500-2026-11-11
+git checkout 2026-11-11_941da76     # or: git checkout <tag>
+git log --oneline --graph
+git show <tag>:06_deliverable/FINDINGS.md
+```
+
+## Reading order for an auditor
+
+1. `00_master/PROJECT_STATE.md` — done, open, next.
+2. `06_deliverable/FINDINGS.md` — findings and the corrected model.
+3. `05_evidence/claims_ledger.md` — **what changed, with a test per claim**.
+4. `06_deliverable/rp500_storage.md`, `rp500_preset_protocol.md` — the preset
+   storage question: measured, revised, still open.
+5. `06_deliverable/rp500_firmware_roadmap.md` — the plan and the one gate.
+6. `00_master/TOOLCHAIN.md` — restoring the environment.
+
+## Limitations to keep in mind
+
+- **Pre-revision documents are not recoverable.** Version control starts at
+  `baseline-2026-11-11`; `claims_ledger.md` is the substitute for that history.
+- **The one open gate is the DSP** (G1/G2 in the roadmap): whether the RP500's
+  AudioDNA2 accepts a variable-length block *and* convolves with it. No amount
+  of firmware analysis answers it — it needs S3 on hardware.
+- **The storage location was revised twice** in the 2026-11-11 revision:
+  "inside the AudioDNA2" was withdrawn for "an external serial store, not yet
+  located". Both are recorded in `rp500_storage.md` §4 and
+  `rp500_preset_protocol.md` §5.
+- **Everything was verified by one analyst's tooling**, in one session, with no
+  second reviewer. The mitigations are listed in the roadmap's risk register,
+  which puts the residual interpretation risk at 3–5%.
