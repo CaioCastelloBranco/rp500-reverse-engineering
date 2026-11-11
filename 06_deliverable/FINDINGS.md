@@ -88,17 +88,16 @@ RP500, stage the 2048-byte record into XRAM, and select it for `USER 1..10`.
 
 | Piece | What | Size | Risk |
 |---|---|---|---|
-| **Receiver** | `0x7A` data + `0x73` commit, Super7 unpack, XOR/`0x7F` checksum, handshake reply; writes the 2048-byte record into the staging area | one 8051 stub | low — protocol fully recovered |
-| **Storage** | 10 slots × 2048 B + atomic commit (write → verify → flip) | 20 KB | low |
+| **Receiver** | the RP500's own preset protocol: `RECEIVE_PRESET_PARAMETERS` (`0x2D`) to fill the edit buffer, `MOVE_PRESET` (`0x39`) to commit a slot | already in firmware | low — and **gdigi is a working client** |
+| **Storage** | the **device** keeps the slots; the host never writes the store. Medium not yet pinned (S2c) | n/a | medium |
 | **Staging** | copy the selected record into XRAM (the GSP does `XRAM 0x1483+` → `XRAM 0x2603+`) | ~30 B | low |
 | **DSP stream** | **new**: XRAM → `0xD070`, length-bounded, terminated with `0xF5`, status-polled at `0xD06E` — a port of the GSP's pull routine, one copy in the replicated prefix | ~80 B | **medium — the DSP must accept it** |
 | **UI** | cab table 28 → 38 entries, `USER 1..10` | table + menu branch | medium |
 
 **Storage location:** the RP500's firmware flash is exactly 1 MB and fully
-overwritten by an update, yet the unit stores 100 user presets → presets live
-on a **separate device**. User cabs belong there (survives updates), not in
-the firmware's `0x5FD0` free run (which would be wiped). The free run stays as
-staging space for stub code.
+overwritten by an update, and the `0x5FD0` free run goes with it — so there is
+**no host-side store**, in flash or in XRAM. The slots are the device's; the
+medium is still being pinned (`rp500_storage.md`, `rp500_preset_protocol.md`).
 
 **The gate:** everything above is host-side work we can do. What it cannot do
 is make the RP500's AudioDNA2 *render* a user IR. Now that we know there are
@@ -128,7 +127,7 @@ image — it has to be **measured** (see §7).
 | Assumption | Test | Verdict |
 |---|---|---|
 | The `0x5FD0` free run is genuinely unused | dumped bank 1 `0xA030`..`0xA030+0x5FD0`: **24 528 bytes, 0 non-`0xFF` bytes**; ends exactly at the bank boundary | **HOLDS** |
-| Firmware flash = exactly 1 MB, fully overwritten by update | updater `0x78` flash-map transaction: **16 segments × 0x10000**, write covered all | **HOLDS** |
+| Firmware flash = exactly 1 MB, fully overwritten by update | device flash map (`0x78`): **16 segments × 0x10000**; 4 039 of 4 096 blocks sent, and the all-`0xFF` skip applies **only inside segment 0** — all 548 empty blocks elsewhere are written | **HOLDS** |
 | The RP500's DSP stream is code-sourced | 2 stores to `0xD070`, nearest preceding load is `MOVC` in both cases | **HOLDS** |
 | The GSP's IR path is XRAM-sourced | 32 stores whose nearest preceding load is `MOVX`; one base + index each | **HOLDS** |
 | The RP500's streamed block is not an IR | 24 bytes, identical in both cabinet banks, followed by code | **HOLDS** |
@@ -153,3 +152,34 @@ image — it has to be **measured** (see §7).
 | S2c | **Find the serial store** — follow the `MOVE_PRESET` user branch (bank 7 `0xABD2` → `0x0B4B` → `0xD8AD`) to the routine that emits `ERASE `/`FLERR `, and identify the device and its layout. |
 | S3 | **Can the RP500's AudioDNA2 take and render a user IR?** — the single gating question. Simulator first (patched stream routine: XRAM source, `0xF5` terminator, DSP handshake model), then a minimal hardware build that sends a 512-byte record and produces audible output. |
 | S4 | Which bank/dispatcher entry selects the stream? — the bank-select picks the stream routine; the exact branch inside the `0x80xx` handler is still to be pinned (the RP1000 cross-check is available). |
+
+---
+
+## 8. Revision log — 2026-11-11
+
+Everything this revision changed, in one place. The first seven rows have a
+discriminating test each (`claims_ledger.md`, `prove_claims.py`); the rest are
+new work or infrastructure.
+
+| # | What | Where |
+|---|---|---|
+| 1 | **The RP500's DSP payload is a 24-byte parameter descriptor**, identical in both cabinet banks and followed by code — not an IR-sized coefficient block | §2 findings 1–3; `claims_ledger.md` C1 |
+| 2 | **The `0x7FF8` compare is a stall abort, not a length cap** — measured 118 650 bytes streamed | `claims_ledger.md` C2; `05_evidence/2026-11-11_ucsim_dspstream_long.md` |
+| 3 | **The GSP C48 XRAM base is `0x2445`**, not `0x2602`; C63 is `0x2603` | `claims_ledger.md` C3 |
+| 4 | **Three mechanisms write `0xD070`**, not two: the descriptor stream plus a 113-byte configuration block copied into DSP registers `0xD000`–`0xD070` | `claims_ledger.md` C4 |
+| 5 | **There are no factory IRs** — factory cabs are parametric models | `claims_ledger.md` C5 |
+| 6 | **23 host/DSP addresses are common to all three images**, not "148 vs 151/154 registers" (that count included code pointers) | `claims_ledger.md` C6 |
+| 7 | **The GSP's user IR is staged in XRAM** (`0x1483+` → `0x2603+`, count `0x14C3`) with a `0xF5` terminator | `claims_ledger.md` C7 |
+| 8 | **The port is not a source swap** — it must **add** a terminated XRAM stream | §3, §4; report §13.10 |
+| 9 | **The RP500 speaks the gdigi/HMG preset protocol** — 12/12 message IDs in its dispatch table (bank 7 `0x699E`); `MOVE_PRESET` (`0x39`) framing recovered | `rp500_preset_protocol.md` |
+| 10 | **There is no host-side preset store** — flash is 1 MB and fully rewritten, no XRAM store; the device owns the slots | `rp500_storage.md` |
+| 11 | **The RP1000 runs the same stream routine** but re-based on its own scratch cell (`0xFFAA` vs `0xFF24`) — cross-reference structurally only | §2 finding 8; report §14.1 |
+| 12 | **New tooling**: the DSP stream capture (`rp500_ucsim_stream.py`), the XDATA memory map (`rp500_memmap.py`), the claims proof (`prove_claims.py`) and a second audit (`audit_claims.py`) | `04_analysis_scripts/` |
+| 13 | **Version control + a version store inside the folder** | `00_master/AUDIT_GUIDE.md` |
+| 14 | **Two clone defects found and fixed**: EOL conversion in a fresh clone, and `ghidra_proj/` missing from the bundle | `00_master/AUDIT_GUIDE.md` "invariant" |
+
+Two claims were **withdrawn twice** and are recorded as such rather than
+quietly corrected: the storage location ("inside the AudioDNA2" → "an external
+serial store, not yet located") and the port mechanism ("source swap" →
+"add a stream"). Both trails are in `rp500_storage.md` §4 and
+`rp500_preset_protocol.md` §5.

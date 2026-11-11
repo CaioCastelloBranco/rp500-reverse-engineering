@@ -280,14 +280,15 @@ under uCsim and checks the result against a Python reference.
 ## Key Findings (Synthesized)
 
 ### Verdict
-- **Host/firmware side: feasible, fully specified.** Cab table, UI, 10 slots, SysEx handler, flash storage, WAV→record conversion, `.DigBin` redeployment — all recovered.
-- **DSP/IR engine side: unproven — the only gating blocker.** The RP500 DSP command set differs from the GSP1101's, and nothing in the supplied artifacts proves the RP500 DSP accepts a **variable-length** coefficient block.
-- **Overall: not a practical patch-the-firmware port today.** A DSP capability test on hardware is the decisive next step.
-- **Correction (2026-11-11):** the port is **not** a `MOVC`→`MOVX` source swap. The RP500's DSP payload is a 24-byte parameter descriptor; the GSP's user cabinets ride on a separate, variable-length, XRAM-sourced, `0xF5`-terminated stream that the RP500 does not have. Report §13.10.
+- **Host/firmware side: feasible, and the protocol is recovered.** Cab table, UI, 10 slots, WAV→record conversion, the RP500's own preset protocol (`MOVE_PRESET` 0x39, `RECEIVE_PRESET_PARAMETERS` 0x2D — see `06_deliverable/rp500_preset_protocol.md`) and `.DigBin` redeployment are all known. **Slot storage is not host-side** — see the correction below.
+- **DSP/IR engine side: unproven — the only gating blocker.** The RP500 and the GSP1101 share the host↔DSP interface (23 addresses in common, below), so the *register set* is not the obstacle; what is unproven is that the RP500's part accepts a **variable-length** block **and convolves with it**.
+- **Overall: not a practical patch-the-firmware port today.** A DSP capability test on hardware is the decisive next step (roadmap S3).
+- **Correction (2026-11-11):** the port is **not** a `MOVC`→`MOVX` source swap. The RP500's DSP payload is a 24-byte parameter descriptor; the GSP's user cabinets ride on a separate, variable-length, XRAM-sourced, `0xF5`-terminated stream the RP500 does not have. Report §13.10.
+- **Correction (2026-11-11, storage):** there is **no host-side persistent store** — the flash is 1 MB and an update rewrites all of it, and there is no XRAM store. The preset store is the **device's**, reached over the preset protocol; its physical medium is still being pinned (`rp500_storage.md`, `rp500_preset_protocol.md`).
 
 ### Shared Architecture (8051 host)
 - Both devices: 16-bank 8051 flash, 1 MB, AudioDNA2T DSP family, 44.1 kHz sampling.
-- Shared host-port register set: `0xE000`, `0xEE00`, `0xE200`, `0xE400`, `0xE800`, `0xD01F`, `0xD020`, `0xD05A`, `0xD05B`, `0xD066`, `0xD06D`, `0xD06E`, `0xD070`.
+- **23 host/DSP addresses are common to all three images** (RP500 v2.0, GSP C48, GSP C63), including the complete handshake set: the DSP-window registers `0xD01E/1F/20`, `0xD034`, `0xD050`, `0xD05A/5B`, `0xD066/69/6D/6E/6F`, `0xD070` and the command ports `0xE000/0xE200/0xE400/0xE800`. The two products therefore share the *interface*; they differ in **which of its features they use**, not in whether it exists.
 - Shared 25 speaker-cab model names (`CHAMP1X8 … DIGISPKR`) plus `DIRECT`, `DREAD AC`, `JUMBO AC`.
 - RP500 has **no** `USER` slots, no `USER_CAB`, no `CAB_EN_XLR_LPF`.
 
@@ -299,7 +300,7 @@ under uCsim and checks the result against a Python reference.
 | `0xE400` | 1, 0x40, 0x80, 0xC8, 0xFE | (none observed) |
 | `0xE800` | 0xA0, 0xA4, 0xA9, 0xAF, 0xB8, 0xC0 | (none observed) |
 | `0xD066` | 6, 7, 0x84, 0x86, 0x87, 0x8B (V20 also 0x85, 0x98) | 4, 5, 6, 7, 0x0B, 0x18 |
-| `0xD070` refs | 104 | 6 |
+| `0xD070` refs | 104 | 6 — of which only **2** are stores (`MOV DPTR,#0D070h ; MOVX @DPTR,A`), one per cabinet bank |
 | `0xD05A` refs | 24 | 19 |
 
 Method: every `MOV DPTR,#<reg>` site is located and the next `MOV A,#imm` is read from the **disassembly** (`d51.py`), not from a raw byte scan — a byte scan yields false positives because `0x74` can appear as an immediate operand rather than an opcode.
@@ -324,7 +325,9 @@ Total **2048 bytes** (`0x800`):
 
 **Scaling:** 16-bit `s << 12`, 24-bit `s << 4` → 28-bit full scale; × linear gain `10^(dB/20)`; round; clamp to int32.
 **WAV rules:** RIFF/WAVE, `fmt ` size `0x10`, PCM format 1, 1–2 ch, **44100 Hz only**, 16/24/32-bit, valid `data` chunk; first 128 left-channel frames (right discarded); option bit raises cap to 208.
-**Transport:** USB-MIDI SysEx via HMG `Super7TxSysexMsg`, **chunked**: handshake (`0x01`), then one `0x7A` message per `0x100`-byte chunk (`<addr32 BE> <len16 BE> <packed data>`), then one `0x73` commit (`30 01 <cabIdx> <flag>`). Header is `F0 00 00 10 00 5E 05` and is read from the device's handshake reply, not hardcoded. Payload is Super7-packed (1 MSB byte per 7 bytes) and terminated with `XOR(after F0) & 0x7F` + `F7`. Full detail: `06_deliverable/gsp1101_to_rp500_feasibility.md` §11.6–11.7.
+**Transport, GSP1101 (the reference):** USB-MIDI SysEx via HMG `Super7TxSysexMsg`, **chunked**: handshake (`0x01`), then one `0x7A` message per `0x100`-byte chunk (`<addr32 BE> <len16 BE> <packed data>`), then one `0x73` commit (`30 01 <cabIdx> <flag>`). Header is `F0 00 00 10 00 5E 05` and is read from the device's handshake reply, not hardcoded. Payload is Super7-packed (1 MSB byte per 7 bytes) and terminated with `XOR(after F0) & 0x7F` + `F7`. Full detail: `06_deliverable/gsp1101_to_rp500_feasibility.md` §11.6–11.7.
+
+**Transport, RP500 (what the port must use):** the device's **own** preset protocol — *not* the GSP's framing above. gdigi (`07_open_source_tools/gdigi/`) is a working client: `MOVE_PRESET` (`0x39`) with `<srcBank> <srcIndex> <dstBank> <dstIndex> <name>\0 <flags>` saves a slot; `RECEIVE_PRESET_PARAMETERS` (`0x2D`) fills the edit buffer; `REQUEST_PRESET` (`0x2A`) pulls one back. No Super7, no XOR checksum. **All 12 of gdigi's message IDs are in the RP500 firmware's dispatch table** (bank 7 `0x699E`). Detail: `06_deliverable/rp500_preset_protocol.md`.
 
 ### Flash Headroom
 `0xFF` free-space census (runs ≥ 256 B), per build:
@@ -337,7 +340,8 @@ Total **2048 bytes** (`0x800`):
 | **RP500** | **`0x277BA` (161,722 B)** | **`0x5FD0` (24,528 B)** |
 
 Note the IR build (C63) has *less* free flash than the pre-IR builds — the user-cab feature consumed some of it. The RP500 still has ~8× the C63 headroom.
-10 slots × 512 B = 5 KB — flash is not a constraint on the RP500.
+
+> **But free flash is not usable storage.** The updater's all-`0xFF` skip applies **only inside segment 0**; every empty block in segments 1–15 is written on each update, including the RP500's `0x5FD0` run at `A030`. So that run is good for **stub code that ships with the firmware**, not for user data. Measured: 4 039 of 4 096 blocks sent, 57 skipped, all in segment 0 (`rp500_storage.md` §1).
 
 ### Deployment Path (known in principle)
 `NetUpdater 1.0.1` supports RP500 (ProductID `0x5`, revisions 1.2/1.4/2.0), fetches `UpdateTargets.xml` over HTTP (redirectable). `.DigBin` container = 12-byte header + bodies + descriptors; **no checksum/signature visible**. A patched RP500 flat image can be repackaged and served from a local `UpdateTargets.xml`. Bootloader validation is **not a bricking hazard**: per the open-source uploader's author, an image that does not run causes the unit to fall back to the bootloader's flashing process. That claim is **reported, not experimentally tested** — deliberately flashing a broken image to prove it is off the table. It is instead analysed statically, and every build stays a minimal delta from stock. See `06_deliverable/rp500_firmware_roadmap.md`.
@@ -375,12 +379,20 @@ byte stream.
 
 ## Decisive Test Plan
 
-The decisive test is whether the RP500 DSP accepts a **variable-length
-coefficient block**. (Corrected 2026-11-11: the RP500's own DSP link carries
-only a **24-byte parameter descriptor**, identical in both cabinet banks and
-followed by code — so the port must **add** a GSP-style terminated XRAM
-stream, not re-point the existing one. See report §13.10.) Since gdigi confirms
-`AMP_CAB_TYPE` (ID 2560) is a settable parameter, we can probe it:
+The decisive test is whether the RP500's DSP takes a **variable-length block
+and convolves with it**. Two halves, both unmeasured (roadmap **S3**; report
+§13.10):
+
+- **G1** — does the AudioDNA2 accept a length-bounded, `0xF5`-terminated block?
+- **G2** — does it *render* that block as a convolution? This is the sharper
+  half: there are **no factory IRs** (factory cabs are parametric models), so
+  an IR is a different kind of data and a parametric-only DSP cannot render it.
+
+The cheap path is: simulator first (the bench exists —
+`rp500_ucsim_stream.py`), then a minimal build that sends 512 bytes followed by
+`0xF5`, and is listened to.
+
+**Already tried, and closed** — the earlier hardware probe, kept for the record:
 
 1. **Connect the RP500 to a Linux host over USB-MIDI** and verify the device is visible (`lsusb`, `amidi -l`, `aconnect -l`).
 
@@ -388,7 +400,7 @@ stream, not re-point the existing one. See report §13.10.) Since gdigi confirms
 
 3. ~~**Probe `AMP_CAB_TYPE`**~~ **Done on hardware** — indices 570–626 are accepted (factory limit 585 is a UI constraint only), but every accepted change sends just the 2-byte parameter value; no coefficient block is transferred. See the hardware section below.
 
-4. ~~**If extended values are accepted, send the record**~~ **Done** — the 2048-byte record from `usercab_encode.py` was transmitted successfully, but produced no audio/DSP confirmation and there is no UI slot to select it. The cab-select path is therefore **closed**: the device takes an index, not IR data.
+4. ~~**If extended values are accepted, send the record**~~ **Done** — the 2048-byte record from `usercab_encode.py` was transmitted successfully, but produced no audio/DSP confirmation and there is no UI slot to select it. The cab-select path is therefore **closed as an IR path**: the device takes an index and sends a 24-byte descriptor, not IR data. That is what forced the port spec away from "source swap" (§13.10).
 
 ---
 
@@ -398,7 +410,8 @@ stream, not re-point the existing one. See report §13.10.) Since gdigi confirms
 
 ```bash
 python verify_all.py                        # 253 assertions over every documented claim
-python 04_analysis_scripts/audit_claims.py  #  102 assertions, independent claim audit
+python 04_analysis_scripts/audit_claims.py  #  106 assertions, independent claim audit
+python 04_analysis_scripts/prove_claims.py  #    7 changed claims, old vs new
 ```
 
 `verify_all.py` re-derives from the artifacts in this archive: file sizes, image layout and bank stubs, updater-embedding offsets, `.DigBin` container decode and round-trip, all cab-table string locations, the RP500 28-entry pointer-table decode, the bank map (P1 bank-select table, identical bank prefix, exact free run), DSP command sets (disassembly-based), DSP register reference counts, the free-flash census, the strict FIR-block scan, the encoder's `--selftest` plus an explicit re-derivation of the 2048-byte record layout, the patched build and updater, the hardware flash log, and the 8051 test-bench vectors.
@@ -506,7 +519,7 @@ A custom cabinet impulse response was encoded and transmitted:
 
 2. **SysEx transport works** — The RP500 receives and responds to SysEx parameter messages. `RECEIVE_PARAMETER_VALUE` responses were observed for valid factory/extended cabinet indices.
 
-3. **No user cab subsystem in factory firmware** — The RP500 has no `USER 1`–`USER 10` strings, no `USER_CAB %D` handler, no `CAB_EN_XLR_LPF` parameter, and no UI menu for user cab slots. A transmitted 2048-byte custom IR record has no activation path.
+3. **No user cab subsystem in factory firmware** — The RP500 has no `USER 1`–`USER 10` strings, no `USER_CAB %D` handler, no `CAB_EN_XLR_LPF` parameter, and no UI menu for user cab slots. A transmitted 2048-byte custom IR record has no activation path. *(Note 2026-11-11: the RP500 does have a numeric-ID **preset** service — `MOVE_PRESET` 0x39 — which gdigi drives; see `06_deliverable/rp500_preset_protocol.md`.)*
 
 4. **gdigi.h enum values are not all valid on RP500** — Value 627 (`JBL 2x15` in gdigi.h shared enum) does not exist on this RP500 unit. gdigi supports multiple DigiTech products; not all enum values apply to every model.
 

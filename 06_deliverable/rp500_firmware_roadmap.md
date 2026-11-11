@@ -113,7 +113,7 @@ Three measured facts:
 | Fact | Evidence |
 |---|---|
 | The device's flash is exactly **1 MB** and a firmware update **rewrites all of it** | the device's own flash map (`0x78`): `maxBlock=256, segments=16`; 4 039 of 4 096 blocks sent. The all-`0xFF` skip applies **only in segment 0** — **all 548** empty blocks in segments 1–15 are written, including bank 1's 24 528-byte free run at `0xA030` |
-| The firmware has **no MOVX-visible store** | 215 distinct written XDATA addresses: DSP window `0xD000`–`0xDFFF`, DSP command ports `0xE000`–`0xEFFF`, 8051 scratch `0xF000`–`0xFFFF` — and **3** stray writes below `0xD000`. The ~3 000 `MOVX @R0/@R1` accesses are all low XRAM scratch |
+| The firmware has **no MOVX-visible bulk store** | 215 distinct written XDATA addresses, and none of them is a data area: DSP window `0xD000`–`0xDFFF`, DSP command ports `0xE000`–`0xEFFF`, 8051 scratch `0xF000`–`0xFFFF` — plus **3** stray writes below `0xD000`. The ~3 000 `MOVX @R0/@R1` accesses are all low XRAM scratch |
 | There is **no MOVX-visible external device** | no `MOVX` to any paged range |
 
 **Correction (recorded, not dropped):** the first answer was "therefore the

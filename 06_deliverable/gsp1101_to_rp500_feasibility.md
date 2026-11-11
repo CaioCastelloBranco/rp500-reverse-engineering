@@ -10,7 +10,15 @@
 
 **Host/firmware side: feasible, and now fully specified.**
 **DSP/IR engine side: unproven — still the only gating blocker.**
-**Overall: not a practical "patch-the-firmware" port today.** The feature is an extension of the same platform (same 8051 host, the same 25 speaker-model names plus special entries, GSP1101 adds exactly 10 user slots), the host-side data format is fully recovered (§11), the complete wire protocol is recovered too (§11.7 — handshake, `0x7A` chunks, `0x73` commit, Super7 packing, checksum), and both units can push a byte block into their DSP (§12.5). But the actual IR filtering runs on the DSP, and the RP500's DSP command set differs from the GSP1101's. Without proof that the RP500 DSP accepts a 128-tap coefficient block — or DigiTech's AudioDNA2 microcode/toolchain — the port cannot produce audio from the supplied files. What remains is one narrow, testable proposition, not an open-ended unknown.
+**Overall: not a practical "patch-the-firmware" port today.** The feature is an extension of the same platform (same 8051 host, the same 25 speaker-model names plus special entries, GSP1101 adds exactly 10 user slots), the host-side data format is fully recovered (§11), the complete GSP wire protocol is recovered too (§11.7 — handshake, `0x7A` chunks, `0x73` commit, Super7 packing, checksum), **and the RP500's own preset protocol is recovered as well** (`rp500_preset_protocol.md`; all 12 gdigi message IDs are in its dispatch table). But the actual IR filtering runs on the DSP, and the two products use **different subsets** of a shared host/DSP interface (23 addresses in common). Without proof that the RP500 DSP accepts a 128-tap block **and convolves with it** — or DigiTech's AudioDNA2 microcode/toolchain — the port cannot produce audio from the supplied files. What remains is one narrow, testable proposition, not an open-ended unknown.
+
+> **Corrections in the 2026-11-11 revision** (each with a discriminating test in
+> `05_evidence/claims_ledger.md`): the RP500's DSP payload is a **24-byte
+> parameter descriptor**, not a coefficient block (§13.10); the `0x7FF8` compare
+> is a **stall abort**, not a length cap; the port is **not** a source swap;
+> there are **no factory IRs**; and there is **no host-side preset store**
+> (`rp500_storage.md`). Where an older sentence below still reads otherwise, the
+> correction note beside it governs.
 
 (§12 supersedes earlier draft statements about "no IR payload" and "no DSP primitive": the payload is 128 × 32-bit taps, and the IR build added **no** new host→DSP command.)
 
@@ -161,7 +169,14 @@ The warning confirms the user cab is stored in the device's user-data flash area
 | GSP1101 C63 (IR build) | `0x4E19` = 19,993 B (~19.5 KB) | `0x14FB` = 5,371 B (bank 14) |
 | **RP500** | **`0x277BA` = 161,722 B (~158 KB)** | **`0x5FD0` = 24,528 B (banks 1/2)** |
 
-The RP500 has ~8× more free flash than the C63 IR build. Note that the C63 IR build has *less* free flash than the pre-IR V20 build — the user-cab feature consumed some of it — but that is not a limit for the RP500. Flash capacity for 10 user slots (even at a few KB per slot) is **not** the constraint.
+The RP500 has ~8× more free flash than the C63 IR build. Note that the C63 IR build has *less* free flash than the pre-IR V20 build — the user-cab feature consumed some of it.
+
+> **Free bytes are not free storage** (corrected 2026-11-11). The updater's
+> all-`0xFF` skip applies **only inside segment 0**; every empty block in
+> segments 1–15 is rewritten on each update, including this `0x5FD0` run. The
+> census above measures room for **code that ships with the firmware**, not for
+> user data (`rp500_storage.md` §1). Whether any slot storage exists host-side
+> is answered there: it does not.
 
 ### 2.6 Shared code is limited
 
@@ -171,14 +186,20 @@ The two images share some 8051 routines and the cab vocabulary, but they are dif
 
 ## 3. Gap analysis: what a port would actually require
 
-### Host side (solvable, but non-trivial)
+### Host side (solvable, and now specified)
+
+> **Status 2026-11-11.** Items 3, 4 and 6 below were rewritten after the
+> storage and protocol work: the RP500 has **no free flash sector** to store
+> records in, and its service code is a **numeric-ID dispatcher in bank 7**, not
+> the GSP's text-named flow in bank 15. See `rp500_storage.md` and
+> `rp500_preset_protocol.md`.
 
 1. **Cab table**: extend the RP500 cab table (bank 4, `0x43486`) by 10 entries (indices 30–39) and add display names.
 2. **Preset/global data**: add a user-cab index field and validation (0–9) to the preset/global structures.
-3. **Bulk-dump command**: add a `USER_CAB %D` block handler to the RP500 `bank 15` service code, modelled on the GSP's `SEND BLOCK`/`BLOCK: %D` flow.
-4. **Flash storage**: add erase/write/read of the 10 user-cab records in a free RP500 flash sector, with atomic commit (the GSP warning shows a botched write can corrupt user presets; the RP500 must not copy that failure mode).
+3. **Transport**: use the RP500's **own** preset protocol — `RECEIVE_PRESET_PARAMETERS` (`0x2D`) to fill the edit buffer, `MOVE_PRESET` (`0x39`) to commit a slot. It is already implemented in the firmware (dispatch table at bank 7 `0x699E`, all 12 gdigi IDs present) and **gdigi is a working client**. No new message class and no Super7/checksum layer.
+4. **Storage**: **not a host-side task.** The RP500's flash is 1 MB and a firmware update rewrites all of it; there is no XRAM store. Slots are kept by the **device** (the physical medium is still being pinned — `rp500_storage.md` §4, S2c). The host must not add a flash-write primitive for records.
 5. **Device UI**: add menu text/selection for the new slots.
-6. **Editor**: build or patch an RP500 editor to convert/upload IRs. The supplied updater cannot be reused as-is (GSP1101-only), and no RP500 editor binary was provided.
+6. **Editor**: reuse **gdigi** (`07_open_source_tools/gdigi/`) rather than building one — it already speaks the protocol. The supplied updater remains GSP1101-only for the GSP path; for the RP500 the updater is only needed to ship firmware.
 
 ### DSP side (the gating blocker)
 
@@ -215,12 +236,12 @@ commit, Super7 packing and checksum (§11.7). The device-side service strings
 | Work item | Feasibility with supplied artifacts | Notes |
 |-----------|-----------------------------------|-------|
 | Locate/extend cab table | High | Same 25 speaker-model vocabulary; RP500 table is easy to extend |
-| Add user-cab SysEx command | Medium | GSP bank 15 gives a template; RP500 service bank exists |
-| Flash storage for 10 slots | High | ~158 KB free; need atomic commit |
+| Add user-cab command | **High** | the RP500's own protocol is recovered (`MOVE_PRESET` 0x39, `0x2D`); all 12 gdigi message IDs are in its dispatch table — see `rp500_preset_protocol.md` |
+| Storage for 10 slots | **Not host-side** | no free flash (1 MB, fully rewritten) and no XRAM store; the device keeps the slots. Medium risk until the medium is pinned (S2c) |
 | Device UI/menu | Medium | 8051 display code, but doable |
-| RP500 editor + IR converter | **Solved** | Format fully recovered from `JUserCabUpdater vC59.exe` (§11); conversion is a 40-line routine |
-| DSP convolution/IR engine | **Low / unverified** | No DSP microcode/toolchain; decisive unknown |
-| **Overall** | **Low without vendor DSP info** | Host-only port would produce storage/UI but no audio |
+| RP500 editor + IR converter | **Solved** | format fully recovered from `JUserCabUpdater vC59.exe` (§11); **gdigi already speaks the protocol**, so no editor needs writing |
+| DSP convolution/IR engine | **Low / unverified** | the gate: G1 (accepts a length-bounded block?) and G2 (convolves with it?). No DSP microcode/toolchain |
+| **Overall** | **Low without vendor DSP info** | host-only work would produce storage/UI but no audio |
 
 ---
 
@@ -230,9 +251,9 @@ commit, Super7 packing and checksum (§11.7). The device-side service strings
 2. ~~**Determine the IR length/format.**~~ **Done** — 128 taps, signed 32-bit big-endian, 28-bit full scale, 44.1 kHz source only (§11).
 3. **Probe the RP500 DSP path.** This is now the only decisive test, and it needs the physical unit:
    - First, with an unmodified RP500, send a standard cab-select command for index 29+ (or an invalid `CAB_TYPE`) and listen for any DSP response/error. **Done (Appendix B):** indices 570–626 are accepted, ≥627 is rejected, and each accepted change carries only the 2-byte value — so the index path exists but never transfers a block. This is suggestive, not decisive.
-   - Second, if the first test is inconclusive, patch only the RP500 host (§12.6) to add one slot, write the 2048-byte record to a free sector, and switch to it with a known short IR. The host channel to use already exists: the bank-15 `0xBE97` `MOVC`-to-`0xD070` stream with `0xD06E` flow control (§12.5).
+   - Second, if the first test is inconclusive, **add** — do not re-point — a length-bounded, `0xF5`-terminated XRAM stream and send a known short IR through it. *(Corrected 2026-11-11: the earlier plan said "patch the host to write the record to a free sector and switch to it through the existing bank-15 `0xBE97` stream". Both halves of that were wrong — there is no free sector (`rp500_storage.md`), and the existing stream carries a 24-byte descriptor, not IR data (`§13.10`).)*
    - If the DSP ignores the block or produces no audio, the feature is DSP-gated and stops there.
-4. **Minimal host patch.** Add one user slot to the RP500 cab table (28 entries at bank 4 `0x3486`), add a `USER_CAB` block handler writing to a free flash sector (largest free block `0x5FD0`), and drive it with a known short IR.
+4. **Minimal host patch.** Add one user slot to the RP500 cab table (28 entries at bank 4 `0x3486`), and drive the new stream with a known short IR using the RP500's own preset protocol (`MOVE_PRESET` 0x39). *(The earlier "`USER_CAB` handler + free flash sector `0x5FD0`" plan is withdrawn: the store is the device's, and `0x5FD0` is overwritten on every firmware update.)*
 5. **Measure.** If the RP500 DSP produces the convolved output, proceed; if not, stop — the remaining work requires DSP firmware/toolchain that is not available.
 
 ---
@@ -257,11 +278,18 @@ However, the feature's audio core is DSP coefficient convolution. No firmware im
 - No 25/28/30-entry coefficient, offset, or IR-length table exists in the image. Scans for monotonic 30-entry offset tables and for audio-like blocks only found smooth parameter-scaling/preset tables (e.g. `bank 9:0xB800` is a linearisation curve, `bank 9:0xA900` is a fixed-point ramp table), not impulse responses.
 - No `WAV`, `AIFF`, `IR`, `IMPULSE`, `CONVOL` strings exist in the RP500 image; `CAB_TYPE` is a parameter name only.
 - The GSP1101, which does support user cabs, carries the extra machinery: `USER_CAB %D`, `SEND BLOCK`, `BULK DUMP`, `FLASH_DATA: %D`, plus DSP-SDRAM diagnostics `SDram Addr= %08lx h Cmd= %d DNA= %d`, `Load Count= %d`, `SD= …`. The RP500 has none of these.
-- Both firmwares do expose the same style of DSP command/data window (`XDATA 0xD070`, `XDATA 0xE000`, `0xFF24/0xFF25` counters), so the RP500 host *can* talk to a DSP. But the RP500 code only performs single-byte parameter writes there; no cab-sized block transfer was found.
+- Both firmwares expose the same style of DSP command/data window (`XDATA 0xD070`, `XDATA 0xE000`, `0xFF24/0xFF25` counters), so the RP500 host *can* talk to a DSP. *(Corrected 2026-11-11: the RP500 does more than single-byte writes — it copies a **113-byte configuration block** into DSP registers `0xD000`–`0xD070` and streams a **24-byte descriptor**. Neither is cab-sized, and neither is IR data; see §13.10.)*
 
 ### 7.2 When replacement does help
 
-If a bus capture shows the RP500 uploading a **coefficient block** when the cabinet type changes (rather than a one-byte index), then the DSP is host-fed and one could substitute a block for a single model. In that case the "replace" route saves:
+> **Resolved 2026-11-11.** The bus question this section rests on has been
+> answered statically and in the simulator: the RP500 does **not** upload a
+> coefficient block when the cabinet type changes. It streams a 24-byte
+> descriptor and copies a 113-byte configuration block (§13.10). So the
+> "replace a factory model" route does **not** become a host-fed path — it
+> faces the same DSP gate as adding slots.
+
+If a bus capture *had* shown the RP500 uploading a **coefficient block** when the cabinet type changes (rather than a one-byte index), the DSP would be host-fed and one could substitute a block for a single model. In that case the "replace" route would save:
 
 - extending the cab table / adding menu entries,
 - adding a `USER_CAB` SysEx command,
@@ -459,12 +487,12 @@ It does **not** contain a WAV/AIFF decoder (`WavAudioFormat`, `AiffAudioFormat`,
 
 ### 9.6 Consequences for the RP500 port
 
-- **Host side is more favourable than the raw V20↔C63 byte diff suggests.** The RP500 already shares C63's 25-name, 9-byte-record cab table and indexes it with a big-endian pointer table. Adding 10 user entries, a `USER %d` string, and a `USER_CAB` bulk-dump handler is a bounded extension; the service-message name already exists in the GSP1101 pre-IR build as a template.
-- **Storage is a non-issue.** 10 × 128 samples is a few KB; the RP500 has ~158 KB free flash.
-- **The gate is unchanged:** whether the RP500 DSP can load/execute a 128-tap coefficient block. The RP500 host has the same style of DSP loader (`bank14:0x99F0`, `bank15:0xBDE7`), but its 104-entry parameter table contains only `CAB_TYPE` (no LPF/user/IR parameter), and no user-cab strings.
+- **Host side is more favourable than the raw V20↔C63 byte diff suggests.** The RP500 already shares C63's 25-name, 9-byte-record cab table and indexes it with a big-endian pointer table. Adding 10 user entries is a bounded extension. *(Corrected 2026-11-11: the transport does **not** need a `USER_CAB` bulk-dump handler modelled on the GSP — the RP500's own protocol already carries presets, and all 12 gdigi message IDs are in its dispatch table. See `rp500_preset_protocol.md`.)*
+- ~~**Storage is a non-issue.** 10 × 128 samples is a few KB; the RP500 has ~158 KB free flash.~~ **Withdrawn (2026-11-11).** The free flash is overwritten on every update, so it is not storage; there is no XRAM store either. The slots are kept by the device (`rp500_storage.md`), and the medium is still being pinned.
+- **The gate is unchanged:** whether the RP500 DSP can load/execute a 128-tap coefficient block **and convolve with it**. The RP500 host has the same style of DSP loader (`bank14:0x99F0`, `bank15:0xBDE7`), but that loader carries a **24-byte descriptor**, and its 104-entry parameter table contains only `CAB_TYPE` (no LPF/user/IR parameter), and no user-cab strings.
 - Because C63 added no new DSP primitive, a port is plausible **if** the RP500's cab engine is the same family and its coefficient RAM is loadable. Static images cannot settle that.
 - **Flashing path: resolved in principle (see §10).** `NetUpdater 1.0.1` does list the RP500 (ProductID `0x5`) and downloads official `.DigBin` images from `UpdateTargets.xml`; the supplied `rp500_fw.bin` is byte-identical to the official 2.0 image. A patched image can be repackaged in the same container and served through a redirected `UpdateTargets.xml`.
-- **Decisive test:** capture a GSP1101 user-cab store (Jcabinet) at the USB-MIDI level, and if possible the DSP side; compare it with the RP500's cab-select traffic; then try feeding the RP500 a synthetic 128-tap block and measure the audio.
+- **Decisive test (revised 2026-11-11):** the GSP-side capture is no longer needed — the framing is recovered. What remains is the DSP: **G1** (does the RP500's AudioDNA2 accept a length-bounded, `0xF5`-terminated block?) and **G2** (does it convolve with it?). Roadmap S3.
 
 ### 9.7 Revised verdict
 
@@ -695,15 +723,15 @@ channel that the RP500 firmware does not implement** (§13.10).
 | Work item | Status |
 |-----------|--------|
 | Cab table / UI / 10 slots | Feasible — same table shape as C63 |
-| SysEx handler (`USER_CAB`) | Feasible — C48 already has the message name as a template |
-| User-flash storage, atomic commit | Feasible — 5 KB total, ~158 KB free |
+| Preset transport | **Solved** — the RP500's own protocol; `MOVE_PRESET` (0x39) framing recovered, all 12 gdigi IDs present (`rp500_preset_protocol.md`) |
+| Storage of the 10 records | **Not host-side** — no free flash and no XRAM store; the device owns it (`rp500_storage.md`). Medium risk until the medium is pinned (S2c) |
 | IR file format / conversion | **Solved** — §11 gives the exact 2048-byte record |
-| Host→device transport | **Solved** — handshake + `0x7A` chunks + `0x73` commit, Super7 packing (§11.6–11.7) |
+| Host→device transport (GSP) | **Solved** — handshake + `0x7A` chunks + `0x73` commit, Super7 packing (§11.6–11.7) |
 | Deployment (reflash) | Known in principle — `.DigBin` repack + `UpdateTargets.xml` (§10) |
 | **A variable-length DSP stream on the RP500** | **Must be added** — the RP500's only stream carries a 24-byte parameter descriptor; the GSP's user-cab path (32 XRAM-sourced streams, `0xF5` terminator) has no RP500 equivalent (§13.10) |
-| **RP500 DSP renders 128 taps** | **Unproven — the only gate** |
+| **RP500 DSP renders 128 taps** | **Unproven — the only gate (G1 + G2)** |
 
-A pure 8051-firmware patch can add the menu entries, the 10 slots, the SysEx handler, the flash records, the XRAM staging and the terminated DSP stream, and it can convert a WAV exactly as DigiTech's tool does. It **cannot** make the RP500 produce a user IR unless that DSP already accepts a variable-length block. That is now a single, testable question rather than an open-ended unknown.
+A pure 8051-firmware patch can add the menu entries, the 10 slots, the transport, the XRAM staging and the terminated DSP stream, and it can convert a WAV exactly as DigiTech's tool does. It **cannot** make the RP500 produce a user IR unless that DSP accepts a variable-length block **and convolves with it**. That is now a single, testable question rather than an open-ended unknown. *(Revised 2026-11-11: "the flash records" and "the `USER_CAB` SysEx handler" were both withdrawn — see the rows above.)*
 
 ---
 
@@ -714,19 +742,21 @@ A pure 8051-firmware patch can add the menu entries, the 10 slots, the SysEx han
 Do **not** start by writing the host patch. The DSP question can be answered with a much smaller experiment:
 
 1. ~~**Bus-level probe (no firmware patch).**~~ **Partly done on hardware.** The USB-side cab sweep (Appendix B) showed every accepted `CAB_TYPE` change sends only the 2-byte parameter value — no block. That closes the *host/USB* half of the question. What remains is the **RP500 8051↔DSP bus itself**: capture the writes while changing `CAB_TYPE` across all 28 models. If each change is **one byte**, the models are DSP-resident and the only route is DSP microcode; if a **block** appears, diff two cabs' blocks — that is the coefficient format, and the port becomes a host-side job.
-2. **Single-slot patch (if step 1 is inconclusive).** Patch only the RP500 cab table (bank 4, `0x3486`, 28 → 29 entries), add one `USER_CAB` handler that writes the 2048-byte record to the free `0x5FD0` block, and select it. **Note (corrected 2026-11-11):** the RP500's existing bank-15 `0xBE97` stream carries a 24-byte *parameter descriptor*, not IR data, so it cannot be reused as the audio path — the audio half needs a **new** terminated XRAM stream (§13.10).
+2. **Single-slot patch (if step 1 is inconclusive).** Patch only the RP500 cab table (bank 4, `0x3486`, 28 → 29 entries), add the **new terminated XRAM stream**, and drive it with the RP500's own preset protocol (`MOVE_PRESET` 0x39). *(Corrected 2026-11-11: the earlier plan — "add a `USER_CAB` handler that writes the 2048-byte record to the free `0x5FD0` block, and select it through the existing bank-15 `0xBE97` stream" — is withdrawn on **both** counts. There is no free `0x5FD0` block to write to (it is overwritten on every update, `rp500_storage.md`), and the existing stream carries a 24-byte parameter descriptor, not IR data (§13.10).)*
 3. **Measure.** Audio out = proceed; silence/DSP error = stop.
 
 ### 13.2 Reuse what is already recovered
 
 - The **encoder is done** — `usercab_encode.py` produces the exact 2048-byte record. Do not reimplement it; feed it a WAV and write the output.
 - The **container is solved** — repack the patched flat image with the 8-byte descriptors and the 12-byte `00 5C 00 05 …` header (§10.2). No signature is present in the container.
-- The **host channel is identified** — the RP500 `0xD070` byte stream with `0xD06E` flow control and the `0xFDFC`/`0xF4D3`/`0xF4AE`/`0xF4FA`/`0xF431` staging path (§12.5).
+- The **transport is solved, and it is the RP500's own** — `MOVE_PRESET` (`0x39`) / `RECEIVE_PRESET_PARAMETERS` (`0x2D`), with gdigi as a working client (`rp500_preset_protocol.md`). That replaces the GSP's `0x7A`/`0x73` framing for this port.
+- The **DSP channel is identified** — `0xD070` with `0xD06E` flow control; note it carries a **24-byte descriptor**, so IR data needs the new stream (§13.10), not a re-point.
 
-### 13.3 Two details still unresolved (transport is no longer one of them)
+### 13.3 What is still unresolved
 
-- **The device-side receiver.** The framing is complete (§11.7), but no `0x7A`/`0x73` handler has been located in either 8051 image, and the RP500 has no user-cab strings at all. The open question is not *how* to send the block but *whether* either service bank accepts it — and for the RP500, what command number (if any) its flash-write service uses.
-- **The RP500's own flash-write command set.** The GSP1101 updater exposes `0x7B`/`0x78`/`0x79` (§11.7), but `Digitech.RP.Series.Firmware.Updater.exe` is packed: no `Super7`, `Writing at address` or `DigBin` strings survive, so the RP500 updater's opcodes could not be read statically. Unpacking that binary is the only remaining host-side source for them.
+- **The DSP gate.** G1: does the AudioDNA2 accept a length-bounded, `0xF5`-terminated block? G2: does it convolve with it? Nothing static answers this; roadmap S3.
+- **The preset medium (S2c).** The user bank's physical store is narrowed to the `MOVE_PRESET` user branch (bank 7 `0xABD2` → `0x0B4B` → `0xD8AD`) but not yet identified.
+- **The GSP's Jcabinet receiver.** The framing is complete (§11.7) but no `0x7A`/`0x73` handler was located in either GSP 8051 image. *(This no longer blocks the RP500 port — the RP500 uses its own protocol — but it remains an open question about the GSP.)*
 
 ### 13.4 If the DSP gate fails
 
@@ -737,7 +767,7 @@ Do **not** start by writing the host patch. The DSP question can be answered wit
 
 - C63/C48/C59 are **unofficial** builds by a former employee, released after EOL. There is no vendor toolchain, no source, and no support; treat every finding as reverse-engineered fact, not documented behaviour.
 - The `.DigBin` container has **no checksum or signature**. Recovery is nevertheless expected to be safe: per the author of the open-source RP500 uploader, a firmware image that does not work causes the unit to fall back to the bootloader's flashing process. That claim is **reported, not experimentally tested** — deliberately flashing a broken image to prove it is not part of the plan, because it risks the unit for information obtainable by static analysis of the bootloader. Mitigation is procedural instead: keep a known-good `rp500V20.DigBin`, keep every build a minimal delta from stock, and validate new code in an emulator before flashing.
-- The GSP1101 store path warns that an interrupted cabinet write forces a factory reset. Any RP500 flash write must be atomic (write to a free sector, then flip a pointer) rather than in-place.
+- The GSP1101 store path warns that an interrupted cabinet write forces a factory reset. *(Superseded 2026-11-11: the RP500 port does **not** write flash — there is no free flash and the device owns preset storage (`rp500_storage.md`). The atomicity requirement therefore lands on the device's own store, not on ours.)*
 
 ---
 
@@ -1236,7 +1266,7 @@ A custom cabinet impulse response was encoded and transmitted:
 
 2. **SysEx transport works** — The RP500 receives and responds to SysEx parameter messages. `RECEIVE_PARAMETER_VALUE` responses were observed for valid factory/extended cabinet indices.
 
-3. **No user cab subsystem in factory firmware** — The RP500 has no `USER 1`–`USER 10` strings, no `USER_CAB %D` handler, no `CAB_EN_XLR_LPF` parameter, and no UI menu for user cab slots. A transmitted 2048-byte custom IR record has no activation path.
+3. **No user cab subsystem in factory firmware** — The RP500 has no `USER 1`–`USER 10` strings, no `USER_CAB %D` handler, no `CAB_EN_XLR_LPF` parameter, and no UI menu for user cab slots. A transmitted 2048-byte custom IR record has no activation path. *(Note 2026-11-11: the RP500 does have a **preset** service with numeric IDs — `MOVE_PRESET` 0x39, `RECEIVE_PRESET_PARAMETERS` 0x2D — which gdigi drives; what it lacks is the GSP's text-named `USER_CAB` machinery. See `rp500_preset_protocol.md`.)*
 
 4. **gdigi.h enum values are not all valid on RP500** — Value 627 (`JBL 2x15` in gdigi.h shared enum) does not exist on this RP500 unit. gdigi supports multiple DigiTech products; not all enum values apply to every model.
 
