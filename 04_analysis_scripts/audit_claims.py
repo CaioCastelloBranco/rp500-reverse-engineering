@@ -535,6 +535,49 @@ check("the RP500 has NONE of the block-loader machinery",
           for _c in ("0x14C3", "0x14C5", "0x2546", "0x2547", "0x2704", "0x24FD")),
       "0 references to any loader cell")
 
+# --- is C48 a partial IR update?  No: the loader is as old as v1.1 --------
+print("\n[12e] The GSP1101 timeline: the loader predates the oldest official build")
+_series = ["gsp1101_v11.bin", "gsp1101_v12.bin", "gsp1101_v13.bin",
+           "gsp1101_v20.bin", "gsp1101_vC20.bin", "c48_fw.bin", "c63_fw.bin"]
+_tl = []
+for _n in _series:
+    _p = os.path.join(FW, _n)
+    if not os.path.exists(_p):
+        continue
+    _img = flat_interleaved(readfile(_p))
+    _code = _xram = 0
+    _i = _img.find(b"\x90\xd0\x70\xf0")
+    while _i >= 0:
+        _src = None
+        for _j in range(_i - 1, max(-1, _i - 9), -1):
+            if _img[_j] == 0x93:
+                _src = "code"
+                break
+            if _img[_j] == 0xE0:
+                _src = "xram"
+                break
+        if _src == "code":
+            _code += 1
+        elif _src == "xram":
+            _xram += 1
+        _i = _img.find(b"\x90\xd0\x70\xf0", _i + 1)
+    _slots = sum(1 for _k in range(1, 11) if ("USER %d" % _k).encode() in _img)
+    _tl.append((_n, _code, _xram, _slots, b"USER_CAB" in _img))
+    print("    %-18s code=%d xram=%2d USER-slots=%2d USER_CAB=%s"
+          % (_n, _code, _xram, _slots, b"USER_CAB" in _img))
+check("every GSP1101 build back to v1.1 has the 2 code-space + 32 XRAM streams",
+      len(_tl) == 7 and all(c == 2 and x == 32 for _n, c, x, _s, _u in _tl),
+      "%d builds checked" % len(_tl))
+check("only C63 has the USER 1..10 cab names - the IR feature arrived at once, "
+      "not incrementally",
+      sum(1 for _n, _c, _x, _s, _u in _tl if _s == 10) == 1 and
+      [n for n, _c, _x, s, _u in _tl if s == 10] == ["c63_fw.bin"])
+check("the USER_CAB string exists in EVERY build including v1.1 - it is platform "
+      "vocabulary, not evidence of partial IR work",
+      all(u for _n, _c, _x, _s, u in _tl))
+check("the RP500 has no loader at all (0 XRAM-sourced streams)",
+      len([1 for _b, _o, _s in dsp_stores(rp) if _s == "xram"]) == 0)
+
 swlog = readfile(os.path.join(EVID, "2026-11-11_ucsim_bankswitch.log")).decode("utf-8", "replace")
 check("simulator performed >3000 bank switches", swlog.count("Loading from bank") >= 3000,
       str(swlog.count("Loading from bank")))

@@ -28,7 +28,7 @@ Two consequences, both verified end to end:
 
 - a **folder copy** verifies against a version manifest, byte for byte;
 - a **clone from the bundle** verifies against the *same* manifest — 0 missing,
-  0 extra, 0 changed — and passes the three gates (253/253, 111/111, 7/7).
+  0 extra, 0 changed — and passes the three gates (253/253, 115/115, 7/7).
 
 That is why `ghidra_proj/` is tracked (a bundle without it failed
 `verify_all.py`) and why `.gitattributes` carries `* -text`: a fresh clone does
@@ -42,7 +42,7 @@ it, not by inspection.
 ```powershell
 cd D:\OPENCODE\RP500
 python verify_all.py                        # 253/253
-python 04_analysis_scripts\audit_claims.py  # 111/111
+python 04_analysis_scripts\audit_claims.py  # 115/115
 python 04_analysis_scripts\prove_claims.py  #   7/7
 
 git add -A

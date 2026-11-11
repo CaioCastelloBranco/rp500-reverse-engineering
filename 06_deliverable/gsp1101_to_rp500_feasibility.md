@@ -1225,6 +1225,34 @@ Two consequences for the port:
 It does **not** answer the DSP question: the RP500's DSP is configured by the
 RP500's own firmware, and only the hardware can say whether it accepts a block.
 
+### 14.2b Could C48 be a *partial* IR update? No — the loader is as old as v1.1
+
+The archive holds **seven** GSP1101 builds, so the question "did the loader
+arrive gradually, or did C48 contain work in progress?" can be answered from
+the series rather than assumed:
+
+| build | code-space streams | **XRAM streams** | `USER n` cab names | `USER_CAB` string |
+|---|---|---|---|---|
+| v1.1 (official) | 2 | **32** | 0 | yes |
+| v1.2 (official) | 2 | **32** | 0 | yes |
+| v1.3 (official) | 2 | **32** | 0 | yes |
+| v2.0 (official) | 2 | **32** | 0 | yes |
+| C20 (unofficial) | 2 | **32** | 0 | yes |
+| C48 (unofficial, pre-IR) | 2 | **32** | 0 | yes |
+| **C63 (IR build)** | 2 | **32** | **10** | yes |
+| RP500 v2.0 | 2 | **0** | 0 | no |
+
+So:
+
+- The loader is present in **every** GSP1101 build, back to the oldest official
+  firmware we have. It is **not** IR work in progress — it is platform code.
+- The feature arrived in **one step**: only C63 has the `USER 1..10` names.
+- The `USER_CAB` string exists in **v1.1** as well, so its presence in C48 was
+  never evidence of "part of the work done" — it is shared platform vocabulary.
+
+The RP500 is the outlier: **zero** XRAM streams. It is the same platform with
+that facility never implemented on the host side.
+
 > **Correction (2026-11-11, §13.10).** The conclusion drawn here — "so the RP500
 > port is precisely: change the loader from `MOVC` to `MOVX`" — **does not
 > follow**. The GSP's XRAM streams are a *separate, variable-length,
