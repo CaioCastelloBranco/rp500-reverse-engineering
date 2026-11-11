@@ -264,6 +264,35 @@ be used by any other amp. That explains the 26-vs-28 difference between the
 manual/X-Edit list and the firmware table, and it does not affect the
 GSP2101 Clean/Sat → CAIO4X12 trigger.
 
+---
+
+## 11. S3b host logic proved (2026-11-11)
+
+The cabinet-conditional gate is now built and measured in uCsim. **PASS.**
+Full write-up: `05_evidence/2026-11-11_s3b_cab_trigger.md`; reproduce with
+`python 04_analysis_scripts/s3b_cab_trigger.py --runs 16000`.
+
+| Case | At `0xD070` | First payload | Terminator | Counter | Passes |
+|---|---|---|---|---|---|
+| production gate (real `0xF6AA` scan), no cab value | 48 B | exact 24-byte descriptor | absent | `0x0018` | 2 |
+| test gate (hard-coded IR source) | 1026 B | 512-byte table, in order | `0xF5` at 513 | `0x0200` | 2 |
+
+The gate hooks the stock byte-send entry (`0xBE97`) and the source-base
+computation (`0xBE9E`); code/data live in the bank-15 free run at `0xE095`
+(gate, 140 B), `0xE800` (source block, 26 B) and `0xE200` (512-byte table).
+State cells are free XRAM `0xF8E0`–`0xF8E4`.
+
+At a stream's first byte it scans 100 3-byte cells at `0xF6AA` for
+`00 02 49` (585 = CAIO4X12). Found → IR table, length 512, `0xF5`; not found →
+the stock descriptor at `0x2E3B`, length 24, no terminator. At boot the table
+is zero, so the production gate cannot fire.
+
+**Still open:** (i) whether the real amp-change stream actually leaves `585`
+at `0xF6AA` — the uCsim boot stream runs before any cab write, so only the
+hardware can settle it; (ii) whether the DSP renders the 512-byte block — the
+S3b gate proper; (iii) the first hardware IR (zeros, unit impulse, or a real
+128/208-tap WAV).
+
 **Two more corrections from this pass.** (a) The preset descriptor pointer
 table is at **XRAM `0xF912 + 2*i`**, not `0xF9F2`; the walker at `0xD8C4`
 doubles the index with `ADD A,ACC` (`25 e0`), adds `#0x12`, then `ADDC #0xF9`.
