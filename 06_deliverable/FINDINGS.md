@@ -293,6 +293,31 @@ hardware can settle it; (ii) whether the DSP renders the 512-byte block — the
 S3b gate proper; (iii) the first hardware IR (zeros, unit impulse, or a real
 128/208-tap WAV).
 
+---
+
+## 12. WAV → IR table converter (2026-11-11)
+
+`04_analysis_scripts/wav_to_ir_table.py` converts a PCM WAV to the 44.1 kHz,
+128-tap (512-byte) or 208-tap (832-byte) coefficient table the S3b gate needs,
+and optionally the full 2048-byte loader record. Selftest and Mesa conversion
+in `05_evidence/2026-11-11_wav_to_ir_table.md`.
+
+**Why not the provided C63 tool:** `JUserCabUpdater vC59.exe` is the only WAV
+converter in the shipped software, but it is a **GUI / MIDI uploader** — it
+needs a device, builds a 2048-byte device record, and sends it over SysEx. It
+has no batch/encode-only mode and does not output the standalone 512-byte DSP
+table. The C63 X-Edit does not convert WAVs. The script reproduces the
+loader's coefficient algorithm offline; the optional `--record` matches the
+loader's record layout (header at 4, coefficients at `0x10`, count at `0x0C`,
+name at `0x7E7`, trailer at `0x7FE`).
+
+**Verified:** `IR/MesaV3022.wav` (44.1 kHz, mono, 24-bit, 208 samples) → 128
+taps; first coefficient `0x14690` = 5225 << 4; record coefficients at `0x10`
+match the table; count 128.
+
+**Also fixed:** `04_analysis_scripts/platform.py` shadowed Python's stdlib
+`platform` module; renamed `rp500_platform_survey.py`.
+
 **Two more corrections from this pass.** (a) The preset descriptor pointer
 table is at **XRAM `0xF912 + 2*i`**, not `0xF9F2`; the walker at `0xD8C4`
 doubles the index with `ADD A,ACC` (`25 e0`), adds `#0x12`, then `ADDC #0xF9`.
