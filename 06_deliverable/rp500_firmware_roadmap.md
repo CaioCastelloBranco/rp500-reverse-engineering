@@ -1,16 +1,57 @@
 # RP500 User-Cab Firmware — Build Roadmap
 
-Status: Phase 0 **passed on hardware** (2026-11-10); Phase 1 **S1 closed**
-(2026-11-11). Companion to `gsp1101_to_rp500_feasibility.md` (§13–14: the port
-spec, corrected 2026-11-11) and `FINDINGS.md` (concise summary).
+Status: Phase 0 **passed on hardware** (2026-11-10); Phase 1 **S1 closed**;
+**S3a and S3b host logic PASS** (2026-11-11). Companion to
+`gsp1101_to_rp500_feasibility.md` (§13–14: the port spec, corrected
+2026-11-11) and `FINDINGS.md` (concise summary). Resume point:
+`05_evidence/2026-11-11_s3b_checkpoint.md`.
 
 Facts re-verified 2026-11-11 — `verify_all.py` **253/253**,
-`04_analysis_scripts/audit_claims.py` **111/111**,
+`04_analysis_scripts/audit_claims.py` **115/115**,
 `04_analysis_scripts/prove_claims.py` **7/7** (old claims 0/7).
 
-**Goal:** the RP500 accepts a user IR (WAV) over USB-MIDI using the stock
-Jcabinet protocol, stores up to ten of them, lists them as `USER 1..10` in the
-cabinet menu, and plays them through the DSP.
+---
+
+## Reassessment 2026-11-11 (after S3b host logic)
+
+The **structure still holds**: S1 closed, S2c open, S3 is the project gate,
+S4/S5 depend on it. Five specifics changed:
+
+1. **The S3b trigger is solved.** It is not a cab-menu hook and not a static
+   cab table. The RP500 writes the paired cab whenever the amp changes; the
+   cab can only be changed afterwards. `GSP2101 Clean Tube` (amp 328) and
+   `GSP2101 Sat Tube` (329) force **CAIO4X12** (cab 24, ID **585**). The gate
+   therefore keys on the **cab value 585** in the edit buffer `0xF6AA`; the
+   amp change is the deliberate, non-boot trigger. See
+   `05_evidence/2026-11-11_amp_cab_pairs.md`.
+2. **S3b host logic is done.** The production gate (140 B) scans `0xF6AA` for
+   `00 02 49`; found -> IR table 512 B + `0xF5`, not found -> the stock 24-byte
+   descriptor. uCsim: stock path exact 24 bytes/no terminator/counter `0x18`;
+   test-gate IR path 512 bytes + `0xF5`/counter `0x200`, 2 passes each. Only
+   the **hardware listen** remains. `05_evidence/2026-11-11_s3b_cab_trigger.md`.
+3. **128 vs 208 taps is real.** The C59 loader has a **`mono/left toggle`**:
+   mono -> 208 taps; otherwise 128 with the mono/left signal duplicated. The
+   archive's `usercab_encode.py` still hard-codes 128 and reads the left
+   channel only; fix it before the first hardware IR.
+4. **S4 must split.** The RP500's preset protocol (`0x2D`/`0x39`) carries
+   **preset parameters**, not a 2 KB IR record. The GSP carries the record
+   with `0x7A`/`0x73` into a **separate user-data window**
+   (`0x50000`-`0x54FFF`), while the RP500's `0x7A` in the updater log writes
+   **firmware flash**. "No flash write and no new protocol" is therefore
+   **not proved** for the record. S4a (UI/table) and S4b (storage/transport)
+   are separate; S2c gates S4b.
+5. **The 113-byte DSP table is identical in both banks**, so it is not
+   per-cabinet and does not encode the cab. The cab is a **dependent
+   parameter** written by the UI, not a per-model blob.
+
+**Critical path:** **S3b hardware** (the DSP gate) and **S2c storage** (the
+product gate), in parallel. Everything else waits on one or both.
+
+**Goal:** the RP500 accepts a user IR (WAV) over USB-MIDI, stores up to ten of
+them, lists them as `USER 1..10` in the cabinet menu, and plays them through
+the DSP. The **RP500's own protocol** (gdigi/HMG) is the preset/UI path; the
+2 KB record's store and transport are the open S4b question (not the GSP's
+Jcabinet).
 
 ---
 
@@ -24,8 +65,9 @@ code, so it is a cabinet-independent **DSP parameter descriptor**. There are
 **no factory cabinet IRs**: the factory cabinets are parametric DSP models (a
 strict scan for 128-tap coefficient blocks finds zero in every image we have),
 so an impulse response only exists in the **user-cabinet feature**, which the
-GSP1101 added in firmware C54. The host differentiates cabinets by writing DSP
-registers from the per-model handlers.
+GSP1101 added in firmware C54. The host differentiates cabinets by writing
+the **cab parameter** (a dependent `MetaParam`); the 113-byte DSP table is
+identical in both banks, so it is not per-cabinet and does not encode the cab.
 
 The GSP1101 — which *does* have user cabinets — additionally has a **second,
 variable-length DSP path**: 32 XRAM-sourced streams (2 per bank × 16 banks),
@@ -175,11 +217,16 @@ python 04_analysis_scripts/s3a_loader_stub.py
 Evidence: `05_evidence/2026-11-11_s3a_loader_stub.md` (+ the uCsim log). This
 proves the **host half**; it says nothing about the DSP.
 
-**Half 2 — on hardware (S3b).** Reuse the gate, but:
+**Half 2 — on hardware (S3b).** The host logic is done; the hardware build
+reuses the production gate:
 
-- hook it on **one cabinet select**, not at boot, so the unit always boots and
-  the updater can always reach it;
-- send a **real 128-tap IR** (`usercab_encode.py`) rather than the test pattern;
+- the trigger is the **cab value 585** (CAIO4X12), written when the amp is set
+  to **GSP2101 Clean Tube** or **Sat Tube**; the gate scans `0xF6AA` for
+  `00 02 49`, so boot cannot fire;
+- choose the first IR: zeros (dry/silent), a unit impulse (flat), or a real
+  WAV. **128 taps = 512 B** (the S3a-proven length); **208 taps = 832 B** (the
+  loader's **mono** path, `mono/left toggle`). The archive encoder still
+  hard-codes 128 and must be fixed for stereo;
 - keep the stock image on disk; restore with the same updater.
 
 Gate: the DSP renders it — cab goes dry (zeros) or changes (real IR). Run it
@@ -191,23 +238,28 @@ as the GSP does.
 stock image stays on disk; the restore path is the same updater with the stock
 image.
 
-### S4 — The rest of the host work (only if S3 passes)
+### S4 — Host work, split in two (only if S3 passes)
 
-Receiver over the **RP500's own preset protocol** (S2b — `0x2D` to fill the
-edit buffer, `0x39` to commit; *not* the GSP's Jcabinet protocol, and no Super7
-or checksum) → the 2048-byte record assembled and handed to the DSP → the new
-terminated XRAM stream → UI (cab table 28 → 38 entries, `USER 1..10`, and the
-"position the slot before uploading" behaviour).
+**S4a — UI/table (straightforward).** Extend the cab table 28 → 38 entries,
+add `USER 1..10` names, and decide how the amp→cab pairing treats user cabs.
+The RP500's own preset protocol (`0x2D`/`0x39`) is fine for the **edit
+buffer** and the menu.
 
-**No flash-write primitive is needed** — the device owns preset storage, and
-the host never writes the store directly.
+**S4b — storage and transport (open; gated by S2c).** A 2 KB IR record is not
+a preset parameter. The GSP carries it with `0x7A`/`0x73` into a separate
+**user-data window** (`0x50000`-`0x54FFF`); the RP500's `0x7A` in the updater
+log writes **firmware flash**, not a user store. Whether the RP500's serial
+preset store can hold ten 2 KB records, and which command writes it, is still
+open. Do **not** claim "no flash write / no new protocol" for the record until
+S2c answers.
 
-Gate: the unit shows `USER 1..10` and accepts a WAV through the stock
-transfer path.
+Gate: the unit shows `USER 1..10`, accepts a WAV through the chosen store, and
+plays it after a reboot.
 
 ### S5 — Verify on hardware
 
-Upload with the **stock Jcabinet app**, select `USER 1`, listen, power-cycle.
+Upload with the chosen host path (the RP500's own protocol for presets; the
+record path chosen in S4b), select `USER 1`, listen, power-cycle.
 
 Gate: the IR survives a reboot.
 
@@ -300,18 +352,22 @@ committed in a state where the checks fail.
 
 ## Next action
 
-**S3b — the hardware listen test**, now that S3a has proved the host half
-(above). The build, the risk and the two-run design are in S3 half 2. The
-decision rests with the owner: it is one flash cycle on the irreplaceable
-unit.
+**Critical path, in parallel:**
 
-**If S3b is declined**, the archive stands as: mechanism fully specified,
-host half proved in the simulator, DSP gate unmeasured. That is a
-legitimate stopping point and is recorded as such in `FINDINGS.md`.
+1. **S3b hardware listen** (the DSP gate). Build the production gate + the
+   chosen IR; flash only with the owner's go-ahead; select **GSP2101 Clean
+   Tube**; listen; restore stock. If it does not fire, the cab value is not at
+   `0xF6AA` — trace the `0x2D`/DSP cab path next. If it fires but nothing
+   changes, the DSP received the block but did not render it (G2 negative).
+2. **S2c serial store** (the product gate). Follow `MOVE_PRESET` user branch
+   bank 7 `0xABD2` → `0x0B4B` → `0xD8AD` to the `ERASE `/`FLERR ` routine;
+   identify the device and whether ten 2 KB records fit. Static; no hardware.
 
-**S2c — find the serial store.** Follow the `MOVE_PRESET` user branch (bank 7
-`0xABD2` → `0x0B4B` → `0xD8AD`) through to the routine that emits `ERASE ` /
-`FLERR ` and identify the device. Bounded and static; it answers the last
-storage question without touching the hardware.
+**Only after both:** S4a (UI/table), S4b (transport into the store), S5
+(reboot persistence).
 
-Then **S3**, which is the only thing that can stop the project.
+**If S3b is declined**, the archive stands as: mechanism fully specified, host
+half proved in the simulator (S3a + S3b host logic), DSP gate unmeasured. That
+is a legitimate stopping point.
+
+**Resume point:** `05_evidence/2026-11-11_s3b_checkpoint.md`.
