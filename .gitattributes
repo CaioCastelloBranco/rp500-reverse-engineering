@@ -1,8 +1,15 @@
 # --- RP500 project: attributes ---------------------------------------------
 # The archive is a scientific artifact set: keep every file byte-exact.
-# core.autocrlf is disabled in the repository config, so these rules only
-# stop git from attempting (meaningless) text diffs on binary payloads.
+#
+# `* -text` disables end-of-line conversion for EVERY file in EVERY clone.
+# It has to live here, in a tracked file, because a fresh clone does not
+# inherit the repository-local `core.autocrlf=false` — without this rule a
+# clone re-writes LF as CRLF and file sizes change (measured: usercab_encode.py
+# 8405 bytes in the working tree, 8634 bytes in a clone).
 
+* -text
+
+# Explicit binary types: no text diff attempted on them.
 *.bin      binary
 *.DigBin   binary
 *.exe      binary
@@ -18,3 +25,7 @@
 *.ico      binary
 *.sqlite   binary
 *.db       binary
+
+# Ghidra project databases: binary, and they must stay byte-exact too.
+*.gbf      binary
+*.prp      binary

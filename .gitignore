@@ -1,10 +1,10 @@
 # --- RP500 project: version control ignore list ---------------------------
 
-# Ghidra project databases.  Generated, binary and non-diffable; they also
-# churn on every Ghidra session (lock files, index rebuilds).  The *importable*
-# per-bank dumps that feed Ghidra live in 08_ghidra_banks/ and ARE tracked,
-# so the analysis can be re-imported from the archive at any time.
-ghidra_proj/
+# The Ghidra project databases ARE tracked: verify_all.py asserts they are
+# inside the archive, and a bundle that omitted them would not reproduce the
+# archive.  Only Ghidra's transient files are ignored.
+*.lock
+~*.tmp
 
 # --- interpreter / editor / OS cruft ---------------------------------------
 __pycache__/
