@@ -1099,9 +1099,13 @@ already had. All of them are now unpacked into `01_source_firmware/`
 | **GSP C48** | 16 | bank 14 `0x31E3`, bank 15 `0x35F5` | in 1 of 16 banks |
 | **GSP C63** | 16 | bank 14 `0x31F3`, bank 15 `0x3666` | in 1 of 16 banks |
 
-The RP1000's stream code is **identical** to the RP500's (same source bases,
-same ports, same structure). So the coefficient loader is a **shared AudioDNA2
-platform routine**, copied verbatim between products. Two consequences:
+The RP1000's stream code is **the same routine** as the RP500's — same source
+bases, same ports, same structure, and byte-for-byte identical *except* for
+the scratch cell the byte counter lives in (`MOV DPTR,#0FFAAh` on the RP1000
+vs `#0FF24h` on the RP500; the counter pair is `0xFFAA/0xFFAB` vs
+`0xFF24/0xFF25`). So the coefficient loader is a **shared AudioDNA2
+platform routine**, copied between products and re-based on the local scratch
+addresses. Two consequences:
 
 - The change we plan is a **platform** patch, not an RP500 quirk.
 - The RP1000 is a second, larger target for the same patch (and its free-flash

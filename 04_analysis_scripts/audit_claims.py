@@ -245,6 +245,16 @@ for b, o, s in rp_st1000:
     b1000.add(code_base(bank(rp1000, b), o))
 check("RP1000 V12 uses the same source bases 0x2DC2 / 0x2E3B",
       b1000 == {0x2DC2, 0x2E3B}, str([hex(x) for x in b1000]))
+# the RP1000 runs the same routine, re-based on its own scratch addresses
+_rp1000_b15 = bank(rp1000, 15)
+_rp500_b15 = bank(rp, 15)
+_a = _rp1000_b15[0xBF62:0xBF79]
+_b = _rp500_b15[0xBE97:0xBEAE]
+check("RP1000 and RP500 run the SAME stream routine, differing only in the "
+      "scratch counter cell (0xFFAA vs 0xFF24)",
+      len(_a) == len(_b) and _a[:2] == b"\x90\xff" and _b[:2] == b"\x90\xff" and
+      _a[2:3] == b"\xaa" and _b[2:3] == b"\x24" and _a[3:] == _b[3:],
+      "RP1000 %s | RP500 %s" % (_a[:5].hex(" "), _b[:5].hex(" ")))
 check("RP1000 V12 has the same DSP port counts as the RP500",
       rp1000.count(b"\x90\xd0\x70") == rp.count(b"\x90\xd0\x70"),
       "RP1000=%d RP500=%d" % (rp1000.count(b"\x90\xd0\x70"), rp.count(b"\x90\xd0\x70")))

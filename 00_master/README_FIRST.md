@@ -39,7 +39,7 @@ work as usual; the routine is documented in `00_master/TOOLCHAIN.md`
 | `09_builds` | Patched firmware builds (flat `.bin` + `.DigBin`) and the **2.1 updater** |
 | `IR` | Custom cabinet impulse responses used for the hardware test (WAV source files) |
 
-Project root also contains `verify_all.py` — the self-contained checker that validates every claim in this archive against the artifacts above (**253 checks, all passing**) — and `04_analysis_scripts/audit_claims.py`, a second, independent claim-by-claim audit (**94 checks, all passing**).
+Project root also contains `verify_all.py` — the self-contained checker that validates every claim in this archive against the artifacts above (**253 checks, all passing**) — and `04_analysis_scripts/audit_claims.py`, a second, independent claim-by-claim audit (**95 checks, all passing**).
 
 ### The scripts that matter most
 
@@ -351,7 +351,7 @@ outside it is load-bearing:
 literature quotes, the carved assembly, the extracted updater resources, the
 simulation logs, the credits snapshot, the bank map and the build artifacts.
 `python 04_analysis_scripts/audit_claims.py` is a second, independent pass
-(94 assertions) that re-derives every load-bearing claim — the DSP stream
+(95 assertions) that re-derives every load-bearing claim — the DSP stream
 sources and their code/XRAM classification, the 24-byte parameter descriptor,
 the 113-byte configuration block, the GSP's variable-length path, the stall
 abort — straight from the images, plus the simulator capture of the real DSP
@@ -384,7 +384,7 @@ stream, not re-point the existing one. See report §13.10.) Since gdigi confirms
 
 ```bash
 python verify_all.py                        # 253 assertions over every documented claim
-python 04_analysis_scripts/audit_claims.py  #  94 assertions, independent claim audit
+python 04_analysis_scripts/audit_claims.py  #  95 assertions, independent claim audit
 ```
 
 `verify_all.py` re-derives from the artifacts in this archive: file sizes, image layout and bank stubs, updater-embedding offsets, `.DigBin` container decode and round-trip, all cab-table string locations, the RP500 28-entry pointer-table decode, the bank map (P1 bank-select table, identical bank prefix, exact free run), DSP command sets (disassembly-based), DSP register reference counts, the free-flash census, the strict FIR-block scan, the encoder's `--selftest` plus an explicit re-derivation of the 2048-byte record layout, the patched build and updater, the hardware flash log, and the 8051 test-bench vectors.
