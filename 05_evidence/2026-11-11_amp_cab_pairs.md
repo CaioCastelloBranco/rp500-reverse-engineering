@@ -68,6 +68,62 @@ the 100 3-byte cells at `0xF6AA` for the 3-byte value `00 02 49` (585),
 instead of assuming index 26. A false positive is unlikely (585 is large);
 the gate can be narrowed once the unit confirms.
 
+## Full manual lists (1-based, as printed)
+
+**Amps (53).** The order matches the firmware pointer table at bank 4 `0x46B8`
+and the X-Edit `MetaParamItem` list exactly.
+
+| # | Amp | # | Amp | # | Amp |
+|---:|---|---:|---|---:|---|
+| 1 | '57 Tweed Champ | 19 | '01 Dual Rectifier | 37 | DigiTech Blues |
+| 2 | '57 Tweed Deluxe | 20 | '02 Triple Rectifier | 38 | DigiTech Fuzz |
+| 3 | '59 Tweed Bassman | 21 | '99 Legacy VL-100 | 39 | DigiTech Spank |
+| 4 | '62 Brown Bassman | 22 | '96 Matchless HC30 | 40 | GSP2101 Clean Tube |
+| 5 | '65 Blackface Twin | 23 | '88 Soldano 100 | 41 | GSP2101 Sat Tube |
+| 6 | '65 Blackface Deluxe | 24 | '69 Supergroup | 42 | DigiTech Crunch |
+| 7 | '65 Plexi JTM-45 | 25 | '60 GA-40 | 43 | DigiTech Monster |
+| 8 | '68 Plexi Lead | 26 | '73 OR-120 | 44 | DigiTech Tweedface |
+| 9 | '68 Plexi Jump Panel | 27 | '02 PV 5150II | 45 | DigiTech Blackbass |
+| 10 | '77 Master Volume | 28 | '89 RG100 | 46 | DigiTech Stoner Rock |
+| 11 | '83 JCM800 | 29 | '84 JC-120 Jazz | 47 | DigiTech Dark Metal |
+| 12 | '93 JCM900 | 30 | '67 Solar 100 | 48 | DigiTech Transistor |
+| 13 | '01 JCM2000 | 31 | DigiTech Solo | 49 | DigiTech Brown Sound |
+| 14 | '62 AC-15 | 32 | DigiTech Metal | 50 | DigiTech Mosh |
+| 15 | '63 AC-30 TB | 33 | DigiTech Bright Clean | 51 | Dread Acoustic |
+| 16 | '69 Hiwatt 100 | 34 | DigiTech Chunk | 52 | Jumbo Acoustic |
+| 17 | '81 Boogie Mark IIC | 35 | DigiTech Clean Tube | 53 | Direct |
+| 18 | '93 Boogie Mark IV | 36 | DigiTech High Gain |  |  |
+
+**Cabs (26 in the manual).** The firmware table adds `DREAD AC` (607) and
+`JUMBO AC` (606) as entries 27–28, but these are **not selectable cabs**: they
+are **locked pairs** for the `Dread Acoustic` / `Jumbo Acoustic` amps. Those
+amps cannot use any other cab, and no other amp can use those two cabs. The
+26-row list above is the full selectable set; the two locked entries explain
+the 26-vs-28 difference between the manual/X-Edit list and the firmware table.
+
+| # | Cab | # | Cab | # | Cab |
+|---:|---|---:|---|---:|---|
+| 1 | Champ 1x8 | 10 | Bassman 4x10 | 19 | DigiTech Metal 4x12 |
+| 2 | Deluxe 1x12 | 11 | British 4x12 | 20 | DigiTech Rock 4x12 |
+| 3 | Deluxe Reverb 1x12 | 12 | Greenback 4x12 | 21 | DigiTech Alt 4x12 |
+| 4 | British 1x12 | 13 | Fane 4x12 | 22 | DigiTech Vintage 4x12 |
+| 5 | GA 1x12 | 14 | Boutique 4x12 | 23 | DigiTech Chunk 4x12 |
+| 6 | Blonde 2x12 | 15 | Vintage 4x12 | 24 | DigiTech Spank 2x12 |
+| 7 | Twin 2x12 | 16 | Recto 4x12 | 25 | DigiTech Spkr Comp / CAIO4X12 |
+| 8 | British 2x12 | 17 | DigiTech Solo 4x12 | 26 | Direct |
+| 9 | Jazz 2x12 | 18 | DigiTech Bright 2x12 |  |  |
+
+**Confirmed behavior (user test):** from `'60 GA-40` (cab GA 1x12), change the
+cab to anything, then select `GSP2101 Clean Tube` -> the cab **always**
+returns to CAIO4X12. The cab only changes when the cab or amp is changed; a
+cab cannot be selected before an amp. This makes the amp change a
+**guaranteed cab write**, and the cab value a **reliable trigger**.
+
+**Exception:** `Dread Acoustic` and `Jumbo Acoustic` are locked to
+`DREAD AC` / `JUMBO AC`; their cabs are not in the selectable list and cannot
+be used by other amps. This does not affect the GSP2101 Clean/Sat ->
+CAIO4X12 trigger.
+
 ## 208 vs 128 taps (loader)
 
 The C59 loader has a **`mono/left toggle`**; its code clamps to `0x80` (128)

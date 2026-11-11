@@ -257,6 +257,13 @@ fire; a manual cab selection to CAIO4X12 → 585 → fire; any other cab → no
 fire. At boot the edit-buffer table at `0xF6AA` is **zero** (measured), so a
 gate reading it cannot fire at boot.
 
+The two acoustic entries are a **locked pair**, not selectable cabs:
+`Dread Acoustic` is fixed to `DREAD AC` (607) and `Jumbo Acoustic` to
+`JUMBO AC` (606); those cabs are not in the 26-row selectable list and cannot
+be used by any other amp. That explains the 26-vs-28 difference between the
+manual/X-Edit list and the firmware table, and it does not affect the
+GSP2101 Clean/Sat → CAIO4X12 trigger.
+
 **Two more corrections from this pass.** (a) The preset descriptor pointer
 table is at **XRAM `0xF912 + 2*i`**, not `0xF9F2`; the walker at `0xD8C4`
 doubles the index with `ADD A,ACC` (`25 e0`), adds `#0x12`, then `ADDC #0xF9`.
