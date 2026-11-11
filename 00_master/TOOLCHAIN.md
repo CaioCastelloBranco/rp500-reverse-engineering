@@ -16,6 +16,7 @@ state as of **2026-11-11**.
 | **Python** | 3.13.2 | pre-existing | `C:\Users\Caio\AppData\Local\Programs\Python\Python313` | all analysis scripts |
 | **PowerShell** | 5.1.19041 | pre-existing | — | Mono.Cecil resource extraction, `verify_all` glue |
 | **REA** | — | MCP server | — | managed/binary analysis through the `tools.rea.*` interface |
+| **Git** | 2.56.0 | `winget install Git.Git` | `C:\Program Files\Git\cmd` | version control for the whole archive |
 
 > **No .NET SDK is installed** (only runtimes). The updater was therefore
 > *patched*, not rebuilt — see `06_deliverable/rp500_firmware_roadmap.md`,
@@ -23,8 +24,46 @@ state as of **2026-11-11**.
 > .NET 10 SDK; the reconstructed source in
 > `07_open_source_tools/netupdaterclone_src/` is the starting point.
 >
-> **No git** is installed and this folder is not a repository. If history
-> matters, `winget install Git.Git` + `git init` in `D:\OPENCODE\RP500`.
+> **This folder IS a git repository** since 2026-11-11 (`git init -b main`).
+> The repository is configured to store every file **byte-exact**
+> (`core.autocrlf false`), so the analysis can be replayed against exactly the
+> bytes that were analysed. The baseline commit is tagged
+> `baseline-2026-11-11`. See "Version control" below.
+
+## Version control
+
+```powershell
+cd D:\OPENCODE\RP500
+
+git status                 # what changed since the last commit
+git diff                   # the actual edits
+git log --oneline --graph  # history
+git show <rev>:<path>      # a file exactly as it was at that revision
+
+# the normal loop: verify, then commit
+python verify_all.py
+python 04_analysis_scripts\audit_claims.py
+python 04_analysis_scripts\prove_claims.py
+git add -A
+git commit -m "what changed and why"
+```
+
+| Setting | Value | Why |
+|---|---|---|
+| `core.autocrlf` | `false` | line endings are **not** rewritten — the archive stays byte-exact |
+| `core.safecrlf` | `false` | no CRLF warnings on check-out |
+| `core.fsmonitor` | `false` | reliable status on this filesystem |
+| `gc.auto` | `0` | no background repacking mid-session |
+| `user.name` / `user.email` | `RP500 Project` / `rp500-project@localhost` | **repository-local only**; change with `git config user.name "…"` |
+
+Tracked: everything, including the firmware images, the shipped binaries and
+the build outputs — they are the *inputs and results* of the analysis and
+must not drift. Excluded by `.gitignore`: `ghidra_proj/` (Ghidra databases —
+generated, binary, churn on every session; the importable per-bank dumps in
+`08_ghidra_banks/` **are** tracked) and `__pycache__/`.
+
+The repository is local to this machine; there is no remote. If one is wanted:
+`git remote add origin <url>` + `git push -u origin main`.
 
 ## Archived in this project (no installation needed)
 

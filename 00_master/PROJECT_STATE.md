@@ -26,7 +26,9 @@ RP500's DSP convolve a user IR?) is now *testable* rather than speculative.
 | 10 | **8051 test bench**: assemble → link → run → compare with a Python reference | `04_analysis_scripts/ucsim_check.py` |
 | 11 | **Toolchain**: SDCC 4.5.0 (compiler + uCsim), Zig 0.17.1 (host compiler), 8051 RE toolkit | `00_master/TOOLCHAIN.md` |
 | 12 | Updater source recovered and archived | `07_open_source_tools/netupdaterclone_src/` |
-| 13 | Archive self-verification | `python verify_all.py` → **158/158** |
+| 13 | Archive self-verification | `python verify_all.py` → **253/253** |
+| 14 | **Version control**: the whole archive is a git repository (`main`, tag `baseline-2026-11-11`), stored byte-exact | `00_master/TOOLCHAIN.md` "Version control" |
+| 15 | **Proof of the 2026-11-11 correction**: 7 claims, each with a discriminating test; 7/7 new hold, 0/7 old hold | `05_evidence/claims_ledger.md`, `04_analysis_scripts/prove_claims.py` |
 
 ## 2. Closed paths — do not redo these
 
