@@ -5,7 +5,7 @@ Status: Phase 0 **passed on hardware** (2026-11-10); Phase 1 **S1 closed**
 spec, corrected 2026-11-11) and `FINDINGS.md` (concise summary).
 
 Facts re-verified 2026-11-11 — `verify_all.py` **253/253**,
-`04_analysis_scripts/audit_claims.py` **106/106**,
+`04_analysis_scripts/audit_claims.py` **111/111**,
 `04_analysis_scripts/prove_claims.py` **7/7** (old claims 0/7).
 
 **Goal:** the RP500 accepts a user IR (WAV) over USB-MIDI using the stock
@@ -215,7 +215,7 @@ Gate: the IR survives a reboot.
 
 | Item | Status | Artifact |
 |---|---|---|
-| Every load-bearing claim re-derived from the images | Done | `04_analysis_scripts/audit_claims.py` (106/106) |
+| Every load-bearing claim re-derived from the images | Done | `04_analysis_scripts/audit_claims.py` (111/111) |
 | Every **changed** claim proved with a discriminating test (old vs new) | Done | `04_analysis_scripts/prove_claims.py` (7/7), `05_evidence/claims_ledger.md` |
 | Archive under version control, byte-exact | Done | git `main`, tag `baseline-2026-11-11`; `00_master/TOOLCHAIN.md` "Version control" |
 

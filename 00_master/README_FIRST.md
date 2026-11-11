@@ -369,7 +369,7 @@ outside it is load-bearing:
 literature quotes, the carved assembly, the extracted updater resources, the
 simulation logs, the credits snapshot, the bank map and the build artifacts.
 `python 04_analysis_scripts/audit_claims.py` is a second, independent pass
-(106 assertions) that re-derives every load-bearing claim — the DSP stream
+(111 assertions) that re-derives every load-bearing claim — the DSP stream
 sources and their code/XRAM classification, the 24-byte parameter descriptor,
 the 113-byte configuration block, the GSP's variable-length path, the stall
 abort — straight from the images, plus the simulator capture of the real DSP
@@ -410,7 +410,7 @@ The cheap path is: simulator first (the bench exists —
 
 ```bash
 python verify_all.py                        # 253 assertions over every documented claim
-python 04_analysis_scripts/audit_claims.py  #  106 assertions, independent claim audit
+python 04_analysis_scripts/audit_claims.py  #  111 assertions, independent claim audit
 python 04_analysis_scripts/prove_claims.py  #    7 changed claims, old vs new
 ```
 

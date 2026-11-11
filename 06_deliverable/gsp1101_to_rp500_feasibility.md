@@ -1048,7 +1048,7 @@ feature to C54+.
 ### 13.10 The corrected DSP model (2026-11-11 re-verification)
 
 A second, targeted re-verification of every load-bearing claim (script:
-`04_analysis_scripts/audit_claims.py`, 106/106) changed the **shape of the port**
+`04_analysis_scripts/audit_claims.py`, 111/111) changed the **shape of the port**
 — not the gate. The findings:
 
 **1. The RP500's DSP payload is a 24-byte parameter descriptor.**
@@ -1189,6 +1189,41 @@ from XRAM just as happily as from code space — the GSP1101 (the platform that
 *has* user cabs) does exactly that, with 32 such streams, and has done so since
 before the IR feature (C48 has them too). The RP-series never does it: its
 loader is hard-wired to `MOVC` out of code space.
+
+### 14.2a The loader predates the IR feature (2026-11-11)
+
+A differential of C48 (no user cabs) against C63 (the IR build) settles what
+the IR update actually changed, and it is clean:
+
+| Loader part | C48 (pre-IR) | C63 (IR build) | RP500 |
+|---|---|---|---|
+| receive buffer | `0x1483` | `0x1483` | — |
+| source index | `0x14C5` (×4) | `0x14C5` (×4) | — |
+| byte count | `0x14C3` (×7) | `0x14C3` (×7) | — |
+| destination index / length | `0x2546` (×69) / `0x2547` (×79) | `0x2704` (×69) | — |
+| block base | `0x2445` | `0x2603` | — |
+| stream sites | 32 | 32 | **0** |
+| factory code-space descriptor | `01 01 0c 50 0a 20 01 00 14 bd 02 0b 46 02 14 b0` | **identical** | different (24 bytes) |
+
+The reference counts are **identical**; the cells are merely relocated because
+C63 is a rebuild. So:
+
+> **C63 added no transport, no DSP command and no loader code.** It added the
+> cab-list surface (`USER 1..10`) and pointed the existing generic loader at the
+> received IR. The pre-IR build already received a block at `0x1483` and
+> shipped it to the DSP — i.e. the channel is a **generic host→DSP block
+> loader**, not an IR-specific one.
+
+Two consequences for the port:
+
+- It **weakens the "the DSP needs an IR mode" hypothesis**: a mode would have
+  had to be added by C63, and C63 added nothing on the DSP side.
+- It tells us **what to port**: not just a terminator, but the whole loader
+  (receive buffer + index + count + block base + stream). The RP500 has none of
+  it — zero references to any loader cell.
+
+It does **not** answer the DSP question: the RP500's DSP is configured by the
+RP500's own firmware, and only the hardware can say whether it accepts a block.
 
 > **Correction (2026-11-11, §13.10).** The conclusion drawn here — "so the RP500
 > port is precisely: change the loader from `MOVC` to `MOVX`" — **does not

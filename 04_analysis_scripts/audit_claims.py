@@ -506,6 +506,35 @@ check("the preset descriptor index lives in XRAM 0xF9F2 (0x2D entries)",
       _b7[0xD8C4:0xD8D2] == b"\x94\x2d\x50\x56\xef\x25\xe0\x24\x12\xf5\x82\xe4\x34\xf9" and
       _b7[0xD909:0xD919].count(b"\x90\xf9\xf2") >= 0)
 
+# --- the block loader predates the user-cab feature -----------------------
+# The GSP's variable-length host->DSP block loader: source buffer 0x1483,
+# source index 0x14C5, count 0x14C3, destination index/length + block base.
+# If C48 (pre-IR) and C63 (IR build) carry the SAME machinery, the IR feature
+# reused a generic loader instead of adding a transport.
+print("\n[12d] The variable-length block loader predates the IR feature")
+_cells = {
+    "C48": {"0x14C3": 7, "0x14C5": 4, "0x2546": 69, "0x2547": 79, "0x233F": 50},
+    "C63": {"0x14C3": 7, "0x14C5": 4, "0x2704": 69, "0x24FD": 50},
+}
+for _nm, _img in (("C48", c48), ("C63", c63)):
+    _got = {}
+    for _c in _cells[_nm]:
+        _v = int(_c, 16)
+        _got[_c] = _img.count(bytes([0x90, _v >> 8, _v & 0xFF]))
+    check("%s carries the full block loader (source/index/count/length/block)"
+          % _nm, _got == _cells[_nm], str(_got))
+check("C48 and C63 reference the SAME receive buffer and index (0x14C3 x7, "
+      "0x14C5 x4) - the loader is platform code, relocated only",
+      c48.count(b"\x90\x14\xc3") == 7 and c63.count(b"\x90\x14\xc3") == 7 and
+      c48.count(b"\x90\x14\xc5") == 4 and c63.count(b"\x90\x14\xc5") == 4)
+check("the factory code-space descriptor is byte-identical in C48 and C63",
+      bank(c48, 15)[0x35F5:0x3605] == bank(c63, 15)[0x3666:0x3676],
+      bank(c48, 15)[0x35F5:0x3605].hex(" "))
+check("the RP500 has NONE of the block-loader machinery",
+      all(rp.count(bytes([0x90, int(_c, 16) >> 8, int(_c, 16) & 0xFF])) == 0
+          for _c in ("0x14C3", "0x14C5", "0x2546", "0x2547", "0x2704", "0x24FD")),
+      "0 references to any loader cell")
+
 swlog = readfile(os.path.join(EVID, "2026-11-11_ucsim_bankswitch.log")).decode("utf-8", "replace")
 check("simulator performed >3000 bank switches", swlog.count("Loading from bank") >= 3000,
       str(swlog.count("Loading from bank")))
