@@ -504,9 +504,12 @@ check("the MOVE_PRESET handler branches on the USER bank code (1) vs the "
       _b7[0xAC04:0xAC0F] == b"\x64\x01\x19\x47\x60\x05\x7f\x03\x02\xac\xf2" and
       _b7[0xAC0F:0xAC14] == b"\x7f\x3b\x12\x0b\x4b",
       _b7[0xAC04:0xAC14].hex(" "))
-check("the preset descriptor index lives in XRAM 0xF9F2 (0x2D entries)",
-      _b7[0xD8C4:0xD8D2] == b"\x94\x2d\x50\x56\xef\x25\xe0\x24\x12\xf5\x82\xe4\x34\xf9" and
-      _b7[0xD909:0xD919].count(b"\x90\xf9\xf2") >= 0)
+# Correction 2026-11-11: the base is 0xF912, not 0xF9F2.  The walker doubles
+# the index with ADD A,ACC (25 e0), adds 0x12, then ADDC 0xF9 - so
+# address = 0xF912 + 2*i.  The old check's `...count(...) >= 0` was vacuous.
+check("the preset descriptor index lives in XRAM 0xF912 (0x2D entries)",
+      _b7[0xD8C4:0xD8D2] == b"\x94\x2d\x50\x56\xef\x25\xe0\x24\x12\xf5\x82\xe4\x34\xf9",
+      "base 0xF912 + 2*i (ADD A,ACC)")
 
 # --- the block loader predates the user-cab feature -----------------------
 # The GSP's variable-length host->DSP block loader: source buffer 0x1483,

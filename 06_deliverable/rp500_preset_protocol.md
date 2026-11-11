@@ -110,10 +110,16 @@ AC0F  MOV  R7,#3Bh       ; yes -> USER
 AC11  LCALL 0B4B         ; -> target 0xD8AD
 ```
 
-The **preset descriptor index** is a table in **XRAM at `0xF9F2`**
+The **preset descriptor index** is a table in **XRAM at `0xF912`**
 (0x2D = 45 entries × 2 bytes), walked by the routine at bank 7 `0xD8B9`;
 each non-empty entry points at a descriptor that is read with `MOVC` from
 **code space**. So the volatile layer is: XRAM index → code-space descriptor.
+
+> **Correction 2026-11-11.** This was previously written as `0xF9F2`. The
+> walker at `0xD8C8` doubles the index with `ADD A,ACC` (`25 e0`), adds
+> `#0x12`, then `ADDC #0xF9`, so the address is **`0xF912 + 2*i`**. The old
+> audit check guarded this with `...count(...) >= 0`, which is always true;
+> it now checks the actual arithmetic.
 
 ## 4. What this means for the port
 

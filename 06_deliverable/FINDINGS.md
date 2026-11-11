@@ -233,3 +233,35 @@ The blocker remains the **cab trigger**; the best handle is `CabType_1 = 2560`
 (value `608` for cab 24). The next safe step is **simulator-only**: boot the
 existing uCsim harness with two different cab values and diff the DSP writes.
 The DSP gate itself is unchanged and still unmeasured.
+
+---
+
+## 10. Amp → cab pairing is the trigger (2026-11-11)
+
+The RP500 **always writes a cab when the amp changes**. The user can change
+the cab afterwards, but the next amp change overwrites it; a cab cannot be
+chosen before an amp. This is the `MetaParam` relationship: `AmpType_1 = 2496`
+(position 8) controls `CabType_1 = 2560` (position 9) in
+`RP500Preset.cs` (`controlledParams3` includes the cab).
+
+**The decisive pair:** `GSP2101 Clean Tube` (amp 328) and `GSP2101 Sat Tube`
+(329) both select **CAIO4X12** - cab index 24, cab ID **585**. Selecting one
+of those amps is a deliberate, repeatable, non-boot event that **guarantees**
+the cab write. That is the trigger option B needs; the full amp→cab table is
+not required and is not a contiguous table in the image (see
+`05_evidence/2026-11-11_amp_cab_pairs.md`).
+
+Because the cab can be changed after the amp, the gate should key on the
+**cab value 585**, not the amp value: amp change to GSP2101 Clean/Sat → 585 →
+fire; a manual cab selection to CAIO4X12 → 585 → fire; any other cab → no
+fire. At boot the edit-buffer table at `0xF6AA` is **zero** (measured), so a
+gate reading it cannot fire at boot.
+
+**Two more corrections from this pass.** (a) The preset descriptor pointer
+table is at **XRAM `0xF912 + 2*i`**, not `0xF9F2`; the walker at `0xD8C4`
+doubles the index with `ADD A,ACC` (`25 e0`), adds `#0x12`, then `ADDC #0xF9`.
+`audit_claims.py` guarded this with `...count(...) >= 0`, which is always true;
+it now checks the arithmetic. (b) The C59 loader's **`mono/left toggle`** is
+the 128/208 switch; mono → 208 taps, otherwise 128 with the mono/left signal
+duplicated. `usercab_encode.py` currently hard-codes 128 and reads the left
+channel only, so the stereo path is not implemented yet.
