@@ -303,7 +303,9 @@ check("bank 5/6/7/14/15 also have bank-specific P1 writes",
       all(bank(rp, k).count(b"\x75\x90") > 20 for k in (5, 6, 7, 14, 15)),
       "bank5=%d bank14=%d" % (bank(rp, 5).count(b"\x75\x90"),
                               bank(rp, 14).count(b"\x75\x90")))
-check("the prefix holds the per-model dispatch table at 0x18DC (128 entries)",
+check("the prefix table at 0x18DC holds 128 distinct 16-bit code pointers "
+      "(a dispatch table, NOT the per-cabinet selector: the only caller we "
+      "found reaches 4 entries via a 2x2-bit index)",
       len(set(struct.unpack("<128H", rp[0x18DC:0x18DC + 256]))) > 20)
 
 # ------------------------------------------------------------------ [7] ----

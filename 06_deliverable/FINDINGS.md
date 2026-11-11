@@ -154,7 +154,7 @@ image — it has to be **measured** (see §7).
 | S2b | ~~Decode the bulk preset service~~ — **CLOSED** (`rp500_preset_protocol.md`): the RP500's dispatch table matches gdigi's IDs 12/12; `MOVE_PRESET` (0x39) framing recovered; banks mapped. |
 | S2c | **Find the serial store** — follow the `MOVE_PRESET` user branch (bank 7 `0xABD2` → `0x0B4B` → `0xD8AD`) to the routine that emits `ERASE `/`FLERR `, and identify the device and its layout. |
 | S3 | **Can the RP500's AudioDNA2 take and render a user IR?** — the single gating question. Simulator first (patched stream routine: XRAM source, `0xF5` terminator, DSP handshake model), then a minimal hardware build that sends a 512-byte record and produces audible output. |
-| S4 | Which bank/dispatcher entry selects the stream? — the bank-select picks the stream routine; the exact branch inside the `0x80xx` handler is still to be pinned (the RP1000 cross-check is available). |
+| S4 | **Which code applies a cabinet, and where is the cab index?** — the port needs this selector (to fire an IR block for one cab). *Negative results so far (2026-11-11):* the prefix table at `0x18DC` is **not** a per-cabinet selector — its only caller does a 2×2-bit index and reaches 4 entries; and the cab pointer table at `0x478E` has **no direct code reference** in bank 4 (zero `MOV DPTR,#47xx`), so its access path is indirect. Bank 4's string pool starts at `0x2C80` and is read by a prefix helper at `0x0569`. |
 
 ---
 
