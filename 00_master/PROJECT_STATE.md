@@ -45,6 +45,9 @@ RP500's DSP convolve a user IR?) is now *testable* rather than speculative.
 | The RP500 has a **single AudioDNA2 DSP chip** (its two stream sites are two parameter-descriptor conversations, not two chips) | RP500 manual + hardware owner, report §13.3 |
 | The RP500's firmware cab list **is** the manual's list (`DIRECT`, `DREAD AC`, `JUMBO AC` = entries 25-27) | RP500 manual, report §13.9 |
 | The RP500 has **100 user presets** — a user-data area exists, so user cabs would survive a firmware update there | RP500 manual line 1929, report §13.9 |
+| **The RP500 has NO host-side persistent store**: the flash is 1 MB and a firmware update rewrites **all** of it (the all-`0xFF` skip applies only in segment 0 — all 548 empty blocks in segments 1–15 are written, including bank 1's `0xA030` free run); there is **no** XRAM store (215 written XDATA addresses, all in the DSP window / command ports / 8051 scratch); no external data device is driven | `06_deliverable/rp500_storage.md`, `audit_claims.py` §12b |
+| ⇒ the 100 user presets (and the factory ones) live **inside the AudioDNA2 DSP** — a deduction, corroborated by the DSP being a *data source* (the GSP pulls blocks out of `0xD070`; the RP500 reads `0xD070` back at `0xBE8F`/`0x9A9D`) | `06_deliverable/rp500_storage.md` |
+| The RP500 already has a **bulk preset service over MIDI** (`PRESET  `, `RESTORE   `, `RESTORED  `, `ALL DONE`, `BULKERR1`, `PID %04X  `, `POS     %02X`) — the natural carrier for a user IR | bank 15 `0x525C`–`0x52B3` |
 | The **RP1000's coefficient loader is the same routine as the RP500's** (source bases `0x2DC2`/`0x2E3B`, same ports) — byte-for-byte identical except for the scratch cell the byte counter lives in (`0xFFAA/0xFFAB` vs `0xFF24/0xFF25`). A shared AudioDNA2 platform routine. | report §14.1 |
 | **The RP500's DSP payload is a 24-byte parameter descriptor**, identical in both cabinet banks and immediately followed by code — *not* an IR and *not* cabinet-specific. **There are no factory cabinet IRs**: the factory cabinets are parametric DSP models (a strict 128-tap coefficient-block scan finds zero in every image), so an IR exists only in the **user-cabinet feature**, added to the GSP1101 in firmware C54. | report §13.10, `audit_claims.py` §2, README_FIRST.md (FIR-block scan) |
 | **The RP500's DSP stream has no length limit** — the `0x7FF8` compare is a *stall abort* on the "status did not change" path. Measured: 118 650 bytes and still going with an always-acknowledging DSP; the first 24 are the descriptor, the rest is code. | report §13.10, `05_evidence/2026-11-11_ucsim_dspstream_long.md` |
@@ -66,15 +69,8 @@ RP500's DSP convolve a user IR?) is now *testable* rather than speculative.
    0xD034, 0xD050, 0xD05A/5B, 0xD066/69/6D/6E/6F, 0xD070` and
    `0xE000/0xE200/0xE400/0xE800`) — does exactly that on 32 streams with a
    `0xF5` terminator. It has to be **measured**. (report §13.10)
-2. **Where do user cabs live on the RP500?** — the GSP keeps them in the
-   *user-data* flash (`0x50000`–`0x54FFF`, 10 × `0x800`), alongside user
-   presets, not in the firmware image. The RP500's firmware flash is fully
-   overwritten by an update, yet its 100 user presets survive — so the presets
-   (and the cabs) live on a **separate device**. Its address space and
-   writability are unknown.
-3. **Can firmware read its own flash?** — the existing bulk-dump path
-   (`SEND BLOCK`, `SEND PRESET`) suggests yes; this matters for reading a
-   stored record back into XRAM.
+2. **Where do user cabs live on the RP500?** — **CLOSED** (`06_deliverable/rp500_storage.md`): not in flash, not in RAM, not in an external device. **Inside the AudioDNA2 DSP**, delivered over the bulk preset service the unit already has. The open sub-question is the *framing* of that service (S2b).
+3. **Can firmware read its own flash?** — moot now: the flash is fully rewritten by an update and holds no user data. (The bulk-dump path still exists and may be useful for diagnostics.)
 4. **One IR or two?** — **settled by the manual** (C54 release notes, §IV):
    the user IR is **mono** (left channel only) and **the same IR is applied to
    both outputs**. The RP500's descriptor is cabinet-independent, so no stereo

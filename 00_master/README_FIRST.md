@@ -39,7 +39,7 @@ work as usual; the routine is documented in `00_master/TOOLCHAIN.md`
 | `09_builds` | Patched firmware builds (flat `.bin` + `.DigBin`) and the **2.1 updater** |
 | `IR` | Custom cabinet impulse responses used for the hardware test (WAV source files) |
 
-Project root also contains `verify_all.py` — the self-contained checker that validates every claim in this archive against the artifacts above (**253 checks, all passing**) — and `04_analysis_scripts/audit_claims.py`, a second, independent claim-by-claim audit (**95 checks, all passing**).
+Project root also contains `verify_all.py` — the self-contained checker that validates every claim in this archive against the artifacts above (**253 checks, all passing**) — and `04_analysis_scripts/audit_claims.py`, a second, independent claim-by-claim audit (**102 checks, all passing**).
 
 ### The scripts that matter most
 
@@ -57,6 +57,7 @@ Project root also contains `verify_all.py` — the self-contained checker that v
 | `04_analysis_scripts/rp500_ucsim_banks.py` | multi-bank simulator bench (self-driving bank switch) |
 | `04_analysis_scripts/rp500_ucsim_dsp.py` | models the AudioDNA2 host handshake so the firmware stops polling |
 | `04_analysis_scripts/rp500_ucsim_stream.py` | captures the actual byte stream the firmware pushes at `0xD070` |
+| `04_analysis_scripts/rp500_memmap.py` | maps the XDATA the RP500 firmware actually touches (proves there is no RAM store) |
 | `04_analysis_scripts/ucsim_check.py` | 8051 test bench: assemble → link → run → compare with Python |
 | `04_analysis_scripts/usercab_wire.c` / `wire_8051.asm` | portable wire logic (host build + 8051 build) |
 | `04_analysis_scripts/extract_updater_resources.ps1` | restores the updater's embedded resources into the reconstructed source |
@@ -201,7 +202,10 @@ These were produced by REA's Ghidra P0 provider on the C59 binary. Key recovered
 | File | Description |
 |------|-------------|
 | `gsp1101_to_rp500_feasibility.md` | Complete feasibility assessment — verdict, evidence, gaps, ratings, PoC plan, suggestions |
-| `rp500_firmware_roadmap.md` | Build roadmap for a patched RP500 firmware (Phase 0-5, revised risk register) |
+| `rp500_firmware_roadmap.md` | Build roadmap for a patched RP500 firmware (Phase 0-2 + S1–S5, revised risk register) |
+| `FINDINGS.md` | Concise findings, the corrected model, and what remains open |
+| `rp500_storage.md` | **Where the RP500 keeps its 100 user presets** — and why there is no host-side store (roadmap S2) |
+| `rp500_bank_map.md` | Bank map: bank select, code/data map, free space, bank stubs |
 | `usercab_encode.py` | Verified reimplementation of the C59 WAV→2048-byte record encoder; `--selftest` passes (4 cases) |
 
 ---
@@ -351,7 +355,7 @@ outside it is load-bearing:
 literature quotes, the carved assembly, the extracted updater resources, the
 simulation logs, the credits snapshot, the bank map and the build artifacts.
 `python 04_analysis_scripts/audit_claims.py` is a second, independent pass
-(95 assertions) that re-derives every load-bearing claim — the DSP stream
+(102 assertions) that re-derives every load-bearing claim — the DSP stream
 sources and their code/XRAM classification, the 24-byte parameter descriptor,
 the 113-byte configuration block, the GSP's variable-length path, the stall
 abort — straight from the images, plus the simulator capture of the real DSP
@@ -384,7 +388,7 @@ stream, not re-point the existing one. See report §13.10.) Since gdigi confirms
 
 ```bash
 python verify_all.py                        # 253 assertions over every documented claim
-python 04_analysis_scripts/audit_claims.py  #  95 assertions, independent claim audit
+python 04_analysis_scripts/audit_claims.py  #  102 assertions, independent claim audit
 ```
 
 `verify_all.py` re-derives from the artifacts in this archive: file sizes, image layout and bank stubs, updater-embedding offsets, `.DigBin` container decode and round-trip, all cab-table string locations, the RP500 28-entry pointer-table decode, the bank map (P1 bank-select table, identical bank prefix, exact free run), DSP command sets (disassembly-based), DSP register reference counts, the free-flash census, the strict FIR-block scan, the encoder's `--selftest` plus an explicit re-derivation of the 2048-byte record layout, the patched build and updater, the hardware flash log, and the 8051 test-bench vectors.

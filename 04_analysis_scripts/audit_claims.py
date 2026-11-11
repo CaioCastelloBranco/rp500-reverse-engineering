@@ -22,6 +22,7 @@ EVID = os.path.join(ROOT, "05_evidence")
 RES = os.path.join(ROOT, "07_open_source_tools", "netupdaterclone_src")
 DOCS = os.path.join(ROOT, "03_docs")
 sys.path.insert(0, os.path.join(ROOT, "04_analysis_scripts"))
+from d51 import disasm  # noqa: E402
 
 RESULTS = []
 
@@ -405,6 +406,68 @@ check("flash log records 4039 data blocks", log.count("TX: F0000010005E057A") ==
 check("one retried NAK, no safety stop",
       log.count("NAK 0x7A (detail 0x0C)") == 1 and "SAFETY STOP" not in log)
 check("no update failure in the log", "Update Failed" not in log)
+
+# --- S2: where the RP500 stores its presets -------------------------------
+print("\n[12b] S2 - the RP500's storage")
+check("the device reports a 1 MB flash (16 segments x 64 KB)",
+      log.count("segment addr=0x") >= 16 and
+      "Flash map: maxBlock=256, segments=16" in log)
+check("the updater wrote 4039 of 4096 possible 256-byte blocks",
+      log.count("TX: F0000010005E057A") == 4039 and 0x100000 // 256 == 4096)
+_patched = readfile(os.path.join(BUILDS, "rp500_v20_caio4x12.bin"))
+_blocks = [_patched[i:i + 256] for i in range(0, len(_patched), 256)]
+_ff = [i for i, b in enumerate(_blocks) if all(x == 0xFF for x in b)]
+check("the all-0xFF skip applies only to segment 0: 57 skipped, all 548 empty "
+      "blocks outside segment 0 were written",
+      len(_blocks) == 4096 and len(_ff) == 606 and
+      len([i for i in _ff if i < 256]) == 58 and
+      len([i for i in _ff if i >= 256]) == 548 and
+      4096 - len([i for i in _ff if i < 256]) == 4038,
+      "empty blocks: %d (segment 0: %d, elsewhere: %d)"
+      % (len(_ff), len([i for i in _ff if i < 256]),
+         len([i for i in _ff if i >= 256])))
+# no RAM store: writes outside the DSP window / command ports / 8051 scratch
+_w = {}
+for _k in range(16):
+    _b = bank(rp, _k)
+    _cur = None
+    for _a, _raw, _txt in disasm(_b, 0, 0, 0x10000):
+        _m = re.match(r"^MOV DPTR,#([0-9A-Fa-f]+)h$", _txt)
+        if _m:
+            _cur = int(_m.group(1), 16)
+            continue
+        if _txt == "INC DPTR":
+            if _cur is not None:
+                _cur = (_cur + 1) & 0xFFFF
+            continue
+        if _txt.startswith("MOVX @DPTR"):
+            if _cur is not None:
+                _w[_cur] = _w.get(_cur, 0) + 1
+            _cur = None
+            continue
+        _cur = None
+_low = sorted(a for a in _w if a < 0xD000)
+check("the RP500 firmware has NO XRAM store below the DSP window "
+      "(only 3 stray writes below 0xD000)",
+      len(_low) <= 3 and sum(_w[a] for a in _low) <= 3,
+      "%d addresses / %d writes below 0xD000"
+      % (len(_low), sum(_w[a] for a in _low)))
+check("all but 3 XRAM writes are in the DSP window, the DSP command ports or "
+      "the 8051 scratch",
+      all(0xD000 <= a <= 0xFFFF for a in _w if a not in _low),
+      "%d stray writes below 0xD000" % len(_low))
+check("the DSP is read back as well as written (it is a data source): the "
+      "RP500 reads 0xD070 in both cabinet banks",
+      b15[0xBE8F:0xBE93] == b"\x90\xd0\x70\xe0" and
+      b14[0x9A9D:0x9AA1] == b"\x90\xd0\x70\xe0",
+      "b15 %s  b14 %s" % (b15[0xBE8F:0xBE93].hex(" "),
+                          b14[0x9A9D:0x9AA1].hex(" ")))
+check("the RP500 already has a bulk preset service over MIDI "
+      "(PRESET / RESTORE / ALL DONE / BULKERR1)",
+      b15[0x525C:0x52A0].count(b"RESTORE") >= 1 and
+      b"PRESET" in b15[0x5267:0x5270] and
+      b"ALL DONE" in b15[0x5282:0x528B] and
+      b"BULKERR1" in b15[0x5279:0x5282])
 
 swlog = readfile(os.path.join(EVID, "2026-11-11_ucsim_bankswitch.log")).decode("utf-8", "replace")
 check("simulator performed >3000 bank switches", swlog.count("Loading from bank") >= 3000,

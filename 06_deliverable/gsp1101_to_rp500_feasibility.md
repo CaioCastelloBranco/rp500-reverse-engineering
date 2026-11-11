@@ -1004,7 +1004,7 @@ feature to C54+.
 ### 13.10 The corrected DSP model (2026-11-11 re-verification)
 
 A second, targeted re-verification of every load-bearing claim (script:
-`04_analysis_scripts/audit_claims.py`, 94/94) changed the **shape of the port**
+`04_analysis_scripts/audit_claims.py`, 102/102) changed the **shape of the port**
 — not the gate. The findings:
 
 **1. The RP500's DSP payload is a 24-byte parameter descriptor.**

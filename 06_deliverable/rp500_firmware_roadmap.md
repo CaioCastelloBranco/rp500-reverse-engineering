@@ -5,7 +5,7 @@ Status: Phase 0 **passed on hardware** (2026-11-10); Phase 1 **S1 closed**
 spec, corrected 2026-11-11) and `FINDINGS.md` (concise summary).
 
 Facts re-verified 2026-11-11 — `verify_all.py` **253/253**,
-`04_analysis_scripts/audit_claims.py` **95/95**,
+`04_analysis_scripts/audit_claims.py` **102/102**,
 `04_analysis_scripts/prove_claims.py` **7/7** (old claims 0/7).
 
 **Goal:** the RP500 accepts a user IR (WAV) over USB-MIDI using the stock
@@ -106,25 +106,44 @@ are exactly the descriptor at `0x2E3B`, and everything after is code
 > stream"* — one `LJMP` in the replicated prefix (identical in all 16 banks),
 > as established for S1 before the correction.
 
-### S2 — Where user cabs live (storage)
+### S2 — Where user cabs live (CLOSED — `06_deliverable/rp500_storage.md`)
 
-The updater's own flash-map transaction shows the firmware flash is exactly
-1 MB and is **fully overwritten** by an update. Yet the unit stores 100 user
-presets (`RP500_OM_EN.txt` line 1929) — so the presets live on a **separate**
-device. User cabs belong there (they survive updates), not in the firmware
-image's `0x5FD0` free run (which would be wiped).
+Three measured facts, then the deduction:
 
-Work: locate that store via the pre-set bulk-dump path (`SEND BLOCK` /
-`SEND PRESET`, bank 15), and answer two sub-questions —
-(a) is it **writable** from firmware code, and (b) can firmware **read it
-back** into XRAM for staging?
+| Fact | Evidence |
+|---|---|
+| The device's flash is exactly **1 MB** and a firmware update **rewrites all of it** | the device's own flash map (`0x78`): `maxBlock=256, segments=16`; 4 039 of 4 096 blocks sent. The all-`0xFF` skip applies **only in segment 0** — **all 548** empty blocks in segments 1–15 are written, including bank 1's 24 528-byte free run at `0xA030` |
+| The firmware has **no RAM store** | 215 distinct written XDATA addresses: DSP window `0xD000`–`0xDFFF`, DSP command ports `0xE000`–`0xEFFF`, 8051 scratch `0xF000`–`0xFFFF` — and **3** stray writes below `0xD000`. The ~3 000 `MOVX @R0/@R1` accesses are all low XRAM scratch |
+| The firmware drives **no external data device** | no `MOVX` to any paged range; the only externals are the AudioDNA2 and its own program memory |
 
-Gate: we know the read primitive, the write primitive and the address space
-where cabs live.
+⇒ **There is no host-side persistent store.** By elimination the 100 user
+presets (and the factory ones) live **inside the AudioDNA2 DSP** — consistent
+with the DSP being a *data source*, not only a sink (the GSP pulls blocks out
+of `0xD070` into XRAM; the RP500 reads `0xD070` back at `0xBE8F`/`0x9A9D`).
 
-*Fallback if the store is not writable:* keep the records in the `0x5FD0`
-free run and document that a firmware update erases user cabs. Acceptable for
-a proof of concept, not for a product.
+**And the carrier already exists:** the RP500 firmware contains a **bulk preset
+service over MIDI** — `PRESET  `, `RESTORE   `, `RESTORED  `, `ALL DONE`,
+`BULKERR1`, `PID %04X  `, `POS     %02X`, `FACT RST  ` (bank 15 `0x525C`–
+`0x52B3`). The unit can already receive a block of preset data, store it and
+hand it back. **That is the path a user IR should use** — not a new flash
+slot, because there is no free flash.
+
+*Caveat:* "the presets live in the DSP" is a **deduction** from the three
+facts above plus the DSP-is-a-source observation; the preset-save routine
+itself was not located. The one alternative not excluded is that the DSP
+window aliases an EEPROM behind the DSP — unlikely, since nothing writes a
+contiguous block there.
+
+### S2b — Decode the bulk preset service (NEW, next)
+
+Message IDs `0xEA`–`0xEF` (table at bank 15 `0x51FA`), the value masks
+`0x1F/0x3F/0x7F/0xFF` (`0x51F0`), and the handlers behind `PRESET` /
+`RESTORE`. This yields the transport a user IR would use — and it is *purely
+host-side*, so it can be done entirely in the simulator before anything is
+flashed.
+
+Gate: the framing of a preset block is known (message sequence, block size,
+checksum, the `PID`/`POS` fields).
 
 ### S3 — The gating experiment (G1 + G2)
 
@@ -161,13 +180,17 @@ image.
 
 ### S4 — The rest of the host work (only if S3 passes)
 
-Receiver (`0x7A` data + `0x73` commit, Super7 unpack, XOR/`0x7F` checksum,
-handshake reply) → storage (10 × 2048 B, atomic commit: write → verify → flip)
-→ staging (copy into XRAM, the GSP's `0x1483+` → `0x2603+` step) → the new
-terminated XRAM stream → UI (cab table 28 → 38 entries, `USER 1..10`, and the
-"position the slot before uploading" behaviour).
+Receiver over the **bulk preset service** (S2b — not the GSP's Jcabinet
+protocol: the RP500 already has a preset-transfer channel, and it is the only
+path that reaches the DSP's own memory) → the 2048-byte record assembled and
+handed to the DSP → the new terminated XRAM stream → UI (cab table 28 → 38
+entries, `USER 1..10`, and the "position the slot before uploading" behaviour).
 
-Gate: the unit shows `USER 1..10` and accepts a WAV through stock Jcabinet.
+**No flash-write primitive is needed** — there is no free flash (S2). The
+DSP keeps the slots, exactly as it keeps the 100 user presets.
+
+Gate: the unit shows `USER 1..10` and accepts a WAV through the stock
+transfer path.
 
 ### S5 — Verify on hardware
 
@@ -181,7 +204,7 @@ Gate: the IR survives a reboot.
 
 | Item | Status | Artifact |
 |---|---|---|
-| Every load-bearing claim re-derived from the images | Done | `04_analysis_scripts/audit_claims.py` (95/95) |
+| Every load-bearing claim re-derived from the images | Done | `04_analysis_scripts/audit_claims.py` (102/102) |
 | Every **changed** claim proved with a discriminating test (old vs new) | Done | `04_analysis_scripts/prove_claims.py` (7/7), `05_evidence/claims_ledger.md` |
 | Archive under version control, byte-exact | Done | git `main`, tag `baseline-2026-11-11`; `00_master/TOOLCHAIN.md` "Version control" |
 
@@ -214,10 +237,11 @@ selects bank 15), and the DSP handshake is modelled in
 | Risk | Likelihood | Mitigation |
 |---|---|---|
 | **The DSP rejects or cannot render the IR block (G1/G2)** | ~30% | **The one real gate** — S3 tests it before anything else is written; if it fails, the project stops with a documented negative result |
+| **The DSP has no room for a user IR** (its memory holds 100 user + 100 factory presets already) | ~20% | Part of G2; the S3 hardware build answers it directly. The GSP stores IRs *outside* the DSP, so if the RP500's DSP is the constraint, the feature needs a different vehicle |
 | Bad image | low | Bootloader fallback is reported by the uploader author; never tested destructively; every build stays a minimal delta from stock, and the stock image stays on disk |
-| Bank space / reachability | low | `0x5FD0` free run for stubs; proven all-`0xFF` (24 528 bytes) |
-| Atomicity failure (power loss mid-store) | low | Free-sector write + pointer flip; the GSP's own warning ("factory reset") is the thing to avoid |
-| The user-data store is not writable | medium | Fallback in S2: keep records in the free run and document that firmware updates erase them |
+| Bank space / reachability | low | `0x5FD0` free run for stubs; proven all-`0xFF` (24 528 bytes). **Not persistent** — a firmware update overwrites it (S2) |
+| Atomicity failure (power loss mid-store) | low | The store is the DSP's, not ours; the host protocol must be idempotent and the DSP must own the commit |
+| The user-data store is not writable | **n/a** | S2 closed it: there is no host-side store. The presets live in the DSP |
 | Bank/hook mistakes | low | Emulator unit tests before flashing |
 | **Single-analyst interpretation error** | ~3–5% | Mitigated: uCsim's independent disassembler agrees with ours; the emulator's behaviour matched the static prediction; the manuals are independent human sources; every changed claim has a discriminating test in `claims_ledger.md`. **Residual:** no second reviewer — a full prose re-read against the ledger and an independent re-derivation in Ghidra would close it |
 
@@ -242,7 +266,7 @@ left channel only, applied to both outputs), a GSP-identical UI.
 
 ```
 python verify_all.py                        # 253 assertions
-python 04_analysis_scripts/audit_claims.py  #  95 assertions
+python 04_analysis_scripts/audit_claims.py  #  102 assertions
 python 04_analysis_scripts/prove_claims.py  #   7 claims proved
 python 04_analysis_scripts/digbin_pack.py verify 01_source_firmware/rp500V20.DigBin
 python 04_analysis_scripts/patch_cab_name.py --old DIGISPKR --new CAIO4X12
@@ -262,6 +286,9 @@ committed in a state where the checks fail.
 
 ## Next action
 
-**S2 — the storage location.** It is static, cheap, and it decides whether
-staging into XRAM is cheap (a read-back primitive exists) or needs a full
-flash path. It also settles the fallback question before S3 is written.
+**S2b — decode the bulk preset service.** It is static work, it is host-side
+only, and it yields the transport a user IR would actually use: the RP500
+already receives blocks of preset data over MIDI and hands them to the DSP
+that stores them. S2 closed the storage question — there is no flash, no RAM
+and no external device; the presets live in the AudioDNA2 — so the framing of
+that service is exactly what the port needs next.
