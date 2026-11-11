@@ -1,9 +1,33 @@
-# CHECKPOINT — 2026-11-11 — S3b host logic PASS, paused before hardware
+# CHECKPOINT — 2026-11-11 — S3b candidate built, flash NOT performed (paused for shutdown)
 
 **Status:** the host half of the cabinet-conditional user-IR experiment is
 built and proved in uCsim. The **hardware candidate and updater 2.2 are built
-and verified**; the unit has **not** been flashed yet — that is the pending
-user action. This file records the exact stopping point.
+and verified**. The updater was opened at **17:11**, but the log shows only
+`UI: ShowPage(0)` — **no scan and no flash**. The unit is **untouched**.
+
+---
+
+## 0. State at shutdown (2026-11-11 17:11)
+
+| | |
+|---|---|
+| unit | untouched; still the CAIO4X12 hello-world image; reports 2.0 |
+| updater 2.2 | opened 17:11; log tail `[2026-11-11 17:11:20.549] UI: ShowPage(0)`; **no flash** |
+| candidate | `09_builds/rp500_v20_s3b_impulse.DigBin`, SHA `be967671a8c8bd16388c6351c3a08626db508c43f5d07323ffbfee77b4838c4f` |
+| IR | 128-tap unit impulse, tap 0 = `0x7FFFFF0`, rest zero |
+| restore | `updater_2.1` (pre-gate CAIO4X12), `updater_2.3_stock` (stock, verified) |
+| snapshot | `99_snapshot/project.bundle` + `99_snapshot/versions/2026-11-11_<head>/` |
+| git | HEAD is this checkpoint commit; working tree clean |
+
+**On resume:**
+
+1. Run `09_builds/updater_2.2/Digitech.RP.Series.Firmware.Updater.exe`.
+2. Record the **stock baseline** first: same known preset, **Direct** (570)
+   and **CAIO4X12** (585).
+3. Flash revision **2.2**; do not disconnect.
+4. A/B: **GSP2101 Clean Tube → CAIO4X12** (impulse) vs **Direct** (dry).
+5. If needed, restore with `updater_2.1` (CAIO4X12) or `updater_2.3_stock`
+   (stock).
 
 ---
 
@@ -39,7 +63,7 @@ Bank 15 free run:
 |---|---|---|
 | `0xE095` | 140 B | **production gate** — scans `0xF6AA`, chooses stock vs IR, terminates |
 | `0xE800` | 26 B | source-base block — reads the RAM source cell |
-| `0xE200` | 512 B | IR table (test pattern in this build) |
+| `0xE200` | 512 B | IR table — test pattern in the uCsim build; the hardware candidate carries the 128-tap impulse |
 
 Free XRAM state cells:
 
@@ -178,8 +202,20 @@ The log lands next to the updater:
 
 ---
 
-## 8. Git
+## 8. Git and snapshot
 
-This checkpoint and the S3b build are committed together. The previous commit
-is `194aa92` (full amp/cab lists and the locked acoustic pair). The S3b run
-result is in `05_evidence/2026-11-11_s3b_cab_trigger.md`.
+HEAD is this checkpoint commit; the working tree is clean. Recent history:
+
+```
+5c77553  Add a 2.3-labeled stock restore updater
+0bddce6  Build the S3b hardware candidate: impulse IR on CAIO4X12
+35eebcf  Add the WAV -> 44.1 kHz / 128-tap IR table converter
+bb0739b  Reassess the roadmap after S3b host logic
+0ee116a  Checkpoint S3b: cabinet-conditional gate passes in uCsim
+194aa92  Record the full RP500 amp/cab lists and the locked acoustic pair
+```
+
+A version snapshot was cut with `04_analysis_scripts/cut_snapshot.py`; the
+tag is `v2026-11-11.9`, the bundle is `99_snapshot/project.bundle`, and the
+per-version manifest is under `99_snapshot/versions/2026-11-11_<head>/`.
+Recover any version with `git clone 99_snapshot/project.bundle RP500-<tag>`.
