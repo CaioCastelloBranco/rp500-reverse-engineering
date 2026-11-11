@@ -154,7 +154,7 @@ image — it has to be **measured** (see §7).
 | S2b | ~~Decode the bulk preset service~~ — **CLOSED** (`rp500_preset_protocol.md`): the RP500's dispatch table matches gdigi's IDs 12/12; `MOVE_PRESET` (0x39) framing recovered; banks mapped. |
 | S2c | **Find the serial store** — follow the `MOVE_PRESET` user branch (bank 7 `0xABD2` → `0x0B4B` → `0xD8AD`) to the routine that emits `ERASE `/`FLERR `, and identify the device and its layout. |
 | S3 | **Can the RP500's AudioDNA2 take and render a user IR?** — the single gating question. Simulator first (patched stream routine: XRAM source, `0xF5` terminator, DSP handshake model), then a minimal hardware build that sends a 512-byte record and produces audible output. |
-| S4 | **Which code applies a cabinet, and where is the cab index?** — the port needs this selector (to fire an IR block for one cab). *Negative results so far (2026-11-11):* the prefix table at `0x18DC` is **not** a per-cabinet selector — its only caller does a 2×2-bit index and reaches 4 entries; and the cab pointer table at `0x478E` has **no direct code reference** in bank 4 (zero `MOV DPTR,#47xx`), so its access path is indirect. Bank 4's string pool starts at `0x2C80` and is read by a prefix helper at `0x0569`. |
+| S4 | **Which code applies a cabinet, and where is the cab index?** — the port needs this selector (to fire an IR block for one cab). *Negative results so far (2026-11-11):* the prefix table at `0x18DC` is **not** a per-cabinet selector — its only caller does a 2×2-bit index and reaches 4 entries; and the cab pointer table at `0x478E` has **no direct code reference** in bank 4 (zero `MOV DPTR,#47xx`), so its access path is indirect. Bank 4's string pool starts at `0x2C80` and is read by a prefix helper at `0x0569`. *New handles (software audit):* the cab parameter is `CabType_1 = 2560` (`0x0A00`), value `608` for cab 24; the RP500's 28-entry ID table and C63's 38-entry table are the same list plus 10 user IDs; the 113-byte DSP tables are **identical** in both banks, so they do not encode the cab; the `0x2D` parameter handler is at bank 7 `0x8BCD` and its value path (via `0xB8DA`) is the next trace. |
 
 ---
 
@@ -186,3 +186,50 @@ quietly corrected: the storage location ("inside the AudioDNA2" → "an external
 serial store, not yet located") and the port mechanism ("source swap" →
 "add a stream"). Both trails are in `rp500_storage.md` §4 and
 `rp500_preset_protocol.md` §5.
+
+---
+
+## 9. Software audit — 2026-11-11
+
+A second, independent pass used the shipped host tools as evidence:
+`JUserCabUpdater vC59.exe`, the official RP-series updater **and its captured
+flash log**, X-Edit C46/C63, and gdigi. Reproduce with
+`python 04_analysis_scripts/audit_software_probe.py` — **31/31 PASS**. Full
+write-up: `05_evidence/2026-11-11_software_audit.md`.
+
+**What the cab loader really does.** RIFF/WAVE, 44.1 kHz, mono/stereo; clamps
+to **128 taps** (or **208** with the option bit); each tap is **32-bit
+big-endian**, not 16-bit; the record is **2048 bytes** = 2023-byte data area +
+23-byte `USER n` name + 2-byte trailer. The UI has an explicit **temporary
+(audition)** mode and a **store** mode; interrupting a store costs a factory
+reset.
+
+**The feature is ten table rows.** RP500 bank 7 `0x519F` has **28** IDs: 25
+speaker models + `DIRECT` + `DREAD AC` + `JUMBO AC` (`607`,`606`). C63 has the
+same 28 at flat `0x95CFC` **plus** the 10 user IDs (`596`–`604`, `736`).
+RP500, RP1000, RP355 and C48 have **no** `USER n` names. X-Edit's
+`CabType_1 = 2560` is the same parameter; user cabs are **values**.
+
+**The transport is already on the RP500.** The captured update proves the
+RP500 speaks Super7 (`F0 00 00 10 … <XOR&0x7F> F7`). `0x7A` is
+`<addr32><len16><packed data>`; block 0 decodes to the first 256 bytes of
+`rp500_v20.bin` exactly. The update wrote **4039** blocks into **16 × 64 KB**
+segments (1 MB). The GSP cab tool uses the same `0x7A`, but against the
+**separate user-data window** `0x50000`–`0x54FFF`; the RP500 updater uses it
+against **firmware flash**. Same opcode, different address space/mode.
+
+**Corrections.** (a) The two 113-byte "per-cabinet" DSP tables are
+**byte-identical**, as are the two 24-byte descriptors — they do not encode
+the cab. (b) The `0x2D` handler at bank 7 `0x8BCD` reads a **4-byte header**
+and dispatches on a type byte; the archive's one-line wire summary is
+incomplete for the device side. (c) The earlier "no factory IRs" scan used
+16-bit taps; re-run at the loader's 32-bit width it still finds **0**
+candidates in RP500/C48/C63/V20. (d) The "32 XRAM streams" are **2 sites ×
+16 banks** (one replicated routine), not 32 models.
+
+**Consequence for S3b.** The host half is not the blocker, and storage is not
+needed for the experiment (S3a's code-space table already sends 512 B + `0xF5`).
+The blocker remains the **cab trigger**; the best handle is `CabType_1 = 2560`
+(value `608` for cab 24). The next safe step is **simulator-only**: boot the
+existing uCsim harness with two different cab values and diff the DSP writes.
+The DSP gate itself is unchanged and still unmeasured.

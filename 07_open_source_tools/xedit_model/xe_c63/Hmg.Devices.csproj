@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+  <PropertyGroup>
+    <AssemblyName>Hmg.Devices</AssemblyName>
+    <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+    <UseWindowsForms>True</UseWindowsForms>
+    <TargetFramework>net20</TargetFramework>
+    <PlatformTarget>x86</PlatformTarget>
+  </PropertyGroup>
+  <PropertyGroup>
+    <LangVersion>12.0</LangVersion>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <PropertyGroup>
+    <RootNamespace />
+  </PropertyGroup>
+  <ItemGroup>
+    <None Remove="Hmg.Device.Mx.MX200.ico" />
+    <None Remove="Hmg.Device.Rpx.Rpx400.ico" />
+    <None Remove="Hmg.Device.Mx.Mx400.png" />
+    <None Remove="Hmg.Device.GSP.GSPicon.png" />
+    <None Remove="Hmg.Device.Gnx.GNX4.ico" />
+    <None Remove="Hmg.Device.GSP.GSPlogo.png" />
+    <None Remove="Hmg.Device.RP.RPlogo.png" />
+    <None Remove="Hmg.Device.Vx.Vx400.ico" />
+    <EmbeddedResource Include="Hmg.Device.Mx.MX200.ico" LogicalName="Hmg.Device.Mx.MX200.ico" />
+    <EmbeddedResource Include="Hmg.Device.Rpx.Rpx400.ico" LogicalName="Hmg.Device.Rpx.Rpx400.ico" />
+    <EmbeddedResource Include="Hmg.Device.Mx.Mx400.png" LogicalName="Hmg.Device.Mx.Mx400.png" />
+    <EmbeddedResource Include="Hmg.Device.GSP.GSPicon.png" LogicalName="Hmg.Device.GSP.GSPicon.png" />
+    <EmbeddedResource Include="Hmg.Device.Gnx.GNX4.ico" LogicalName="Hmg.Device.Gnx.GNX4.ico" />
+    <EmbeddedResource Include="Hmg.Device.GSP.GSPlogo.png" LogicalName="Hmg.Device.GSP.GSPlogo.png" />
+    <EmbeddedResource Include="Hmg.Device.RP.RPlogo.png" LogicalName="Hmg.Device.RP.RPlogo.png" />
+    <EmbeddedResource Include="Hmg.Device.Vx.Vx400.ico" LogicalName="Hmg.Device.Vx.Vx400.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="Hmg.Windows.Framework">
+      <HintPath>02_source_binaries/X-Edit GSP1101 Beta vC63/Hmg.Windows.Framework.dll</HintPath>
+    </Reference>
+    <Reference Include="Hmg.Device.Params">
+      <HintPath>02_source_binaries/X-Edit GSP1101 Beta vC63/Hmg.Device.Params.dll</HintPath>
+    </Reference>
+    <Reference Include="Hmg.Comm">
+      <HintPath>02_source_binaries/X-Edit GSP1101 Beta vC63/Hmg.Comm.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+</Project>
