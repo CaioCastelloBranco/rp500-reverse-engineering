@@ -19,6 +19,24 @@ storing another 220 MB copy of the tree per version, each version keeps a
 **manifest** (a text file of SHA-256 hashes) and the bundle keeps the content.
 Clone the bundle and check out a tag to get any version back exactly.
 
+## The invariant that makes both recovery paths work
+
+> **The tracked set is exactly the manifest set** — every file in the project
+> except `__pycache__/` and `99_snapshot/`.
+
+Two consequences, both verified end to end:
+
+- a **folder copy** verifies against a version manifest, byte for byte;
+- a **clone from the bundle** verifies against the *same* manifest — 0 missing,
+  0 extra, 0 changed — and passes the three gates (253/253, 106/106, 7/7).
+
+That is why `ghidra_proj/` is tracked (a bundle without it failed
+`verify_all.py`) and why `.gitattributes` carries `* -text`: a fresh clone does
+not inherit the repository-local `core.autocrlf=false`, and without the rule a
+clone rewrites LF as CRLF (`usercab_encode.py` came out 8634 bytes instead of
+8405). Both defects were found by recovering a version and running the gates on
+it, not by inspection.
+
 ## Cutting a version
 
 ```powershell
@@ -79,6 +97,17 @@ cd RP500-v2026-11-11
 git checkout v2026-11-11          # or a version folder name: 2026-11-11_9144fe9
 git log --oneline --graph
 git show v2026-11-11:06_deliverable/FINDINGS.md
+```
+
+A bundle clone is byte-identical to the folder, so the **same manifest**
+verifies it — and the three gates pass from it:
+
+```powershell
+python 04_analysis_scripts\snapshot_manifest.py --verify `
+       --manifest <path to a version folder>\MANIFEST.sha256
+python verify_all.py
+python 04_analysis_scripts\audit_claims.py
+python 04_analysis_scripts\prove_claims.py
 ```
 
 ## Reading order for an auditor
