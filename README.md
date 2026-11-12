@@ -5,11 +5,13 @@ Reverse-engineering record for the **DigiTech RP500** guitar processor
 feature. The original goal was to port the GSP1101's user-IR cabinets to the
 RP500 by patching the firmware.
 
-**Result: not achievable as a firmware-only port.** The host side is fully
-recovered and a custom firmware image can be built and flashed. The audio
-core is a *parametric* DSP cabinet model, not a coefficient-convolution
-engine, so arbitrary IRs cannot be rendered without AudioDNA2 microcode
-tools that do not exist in any public artifact.
+**Result: the host side is fully recovered; the port itself is not
+demonstrated.** A custom firmware image can be built, repacked and flashed.
+The audio core is a *parametric* DSP cabinet model, and the 25 factory
+cabinets are stored as models, not as coefficients. Whether the AudioDNA2 can
+*also* accept a raw coefficient block is the one question the project never
+settled — and it is the question that decides whether the port is possible at
+all.
 
 A candidate image was flashed during the experiment. It bricked the unit's
 boot path. The unit was recovered by reprogramming the firmware flash
@@ -26,7 +28,7 @@ firmware binaries and decompiled vendor code. See *Handling* below.
 |---|---|
 | Is the RP500 firmware modifiable? | **Yes.** Images can be built, repacked into `.DigBin`, embedded in the stock updater, and flashed over MIDI. Proven three times. |
 | Is the RP500's DSP emulatable enough to test patches? | **Yes, partly.** uCsim runs the 8051 host and can inspect the DSP mailbox. It does not model the DSP audio core. |
-| Can the RP500 host user IR cabinets? | **No — as shipped.** The cabinet engine is parametric. |
+| Can the RP500 host user IR cabinets? | **Not as shipped.** The cabinet engine is parametric. |
 | Can a user IR be made to work by patching the firmware? | **Only if** the AudioDNA2 accepts a 128-tap coefficient block. No evidence that it does; strong evidence that it does not. |
 | Is there a working alternative? | **Yes.** Use the RP500 as a USB audio interface with the cab sim off and run an IR loader on the host. |
 | Is the hardware recoverable after a bad flash? | **Yes**, by reprogramming **U26** with an external programmer. The boot ROM is untouched by the updater. |
@@ -70,12 +72,25 @@ firmware binaries and decompiled vendor code. See *Handling* below.
   an existing channel. The RP500's command set is different and its DSP has
   never been shown to accept a raw coefficient block.
 - Therefore: *a DSP that only implements parametric cab models cannot render a
-  user IR.*
+  user IR.* That conditional is proven. What is **not** proven is that the
+  RP500's DSP is limited to parametric models — nobody has inspected its
+  loaded microcode or watched the bus during a cabinet change.
+- The decisive next experiment would be a **logic-analyzer capture of the DSP
+  bus during a cabinet change**: one index byte means the models are
+  DSP-resident and a host-side port is blocked; a multi-hundred-byte block
+  means they are host-fed and a substitution is possible. This was never
+  captured.
 
-The decisive next experiment would be a **logic-analyzer capture of the DSP
-bus during a cabinet change**: one index byte means the models are DSP-resident
-and the port is blocked; a multi-hundred-byte block means they are host-fed and
-a substitution is possible. This was never captured.
+### 2.5 What this does **not** prove
+
+- That the AudioDNA2 has no coefficient-convolution capability.
+- That no firmware patch could ever feed it a coefficient block.
+- That the 24-byte descriptor is the only way the host talks to the cabinet
+  block.
+- That the DSP microcode cannot be replaced.
+
+Each of these would need a bus capture, a microcode dump, or the vendor
+toolchain to settle. The project stopped before any of them.
 
 ---
 
