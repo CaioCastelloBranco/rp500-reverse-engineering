@@ -1,0 +1,30 @@
+[Version]
+Signature="$Windows NT$"
+Class=USB
+ClassGuid={36fc9e60-c465-11cf-8056-444553540000}
+Provider=%Provider%
+DriverVer=11/11/2026,1.0.0.0
+
+[Manufacturer]
+%Provider%=DeviceList,NTamd64
+
+[DeviceList.NTamd64]
+%DeviceName%=USB_Install, USB\VID_FFFF&PID_FFFE
+
+[USB_Install]
+Include=winusb.inf
+Needs=WINUSB.NT
+
+[USB_Install.Services]
+Include=winusb.inf
+Needs=WINUSB.NT.Services
+
+[USB_Install.HW]
+AddReg=Dev_AddReg
+
+[Dev_AddReg]
+HKR,,DeviceInterfaceGUIDs,0x10000,"{A5DCBF10-6530-11D2-901F-00C04FB951ED}"
+
+[Strings]
+Provider="RP500 Recovery"
+DeviceName="RP500 DFU"

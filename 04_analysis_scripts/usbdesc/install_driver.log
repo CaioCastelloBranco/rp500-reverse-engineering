@@ -1,0 +1,33 @@
+﻿=== 2026-11-11T22:26:38.5262668-03:00 ===
+whoami: caio\caio
+--- pnputil add-driver ---
+Microsoft PnP Utility
+
+Adding driver package:  rp500dfu.inf
+Failed to add driver package: The third-party INF does not contain digital signature information.
+
+Total driver packages:  1
+Added driver packages:  0
+--- scan devices ---
+Microsoft PnP Utility
+
+Scanning for device hardware changes.
+Scan complete.
+
+--- device state ---
+
+
+Status       : Error
+Class        : 
+FriendlyName : Unknown
+InstanceId   : USB\VID_FFFF&PID_FFFE\6&38DD3522&0&7
+Problem      : CM_PROB_FAILED_INSTALL
+
+
+
+
+--- driver binding ---
+DEVPKEY_Device_Service = 
+DEVPKEY_Device_DriverInfPath = 
+DEVPKEY_Device_DriverDesc = 
+=== done ===

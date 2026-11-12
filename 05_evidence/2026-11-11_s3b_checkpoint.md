@@ -1,9 +1,44 @@
-# CHECKPOINT — 2026-11-11 — S3b candidate built, flash NOT performed (paused for shutdown)
+# CHECKPOINT — 2026-11-11 — S3b flashed, unit in recovery bootloader
 
-**Status:** the host half of the cabinet-conditional user-IR experiment is
-built and proved in uCsim. The **hardware candidate and updater 2.2 are built
-and verified**. The updater was opened at **17:11**, but the log shows only
-`UI: ShowPage(0)` — **no scan and no flash**. The unit is **untouched**.
+**Status:** updater 2.2 was **flashed at 21:51:24** and the log shows a clean,
+complete transfer (`CloseMidi` → result page). The unit then shows `RP500`
+and powers down. Windows sees it as a **stable DFU-class device**
+`USB\VID_FFFF&PID_FFFE` (`Class FE/01/00`,
+`STATUS_PNP_NO_COMPAT_DRIVERS`), not as a MIDI port — so the MIDI-only
+updater cannot see it. The boot block is intact. Recovery is in progress.
+
+---
+
+## 0a. POST-FLASH STATE AND RECOVERY (2026-11-11 22:0x)
+
+| Evidence | Value |
+|---|---|
+| 2.2 flash | **succeeded** 21:51:24; log ends `CloseMidi` / `UI: ShowPage(9)` |
+| stock updater 2.1/2.3 run | 21:52:48 and 22:01:58 scans: **0 devices** (only the UMC204HD MIDI ports) |
+| device node | `USB\VID_FFFF&PID_FFFE\6&38DD3522&0&7`, first install **21:51:29** (5 s after the flash) |
+| status | `Error`, problem 28 `CM_PROB_FAILED_INSTALL`, status `0xC0000490` `STATUS_PNP_NO_COMPAT_DRIVERS` |
+| compatible IDs | `USB\Class_FE&SubClass_01&Prot_00` (Application Specific / DFU) |
+| real app descriptor (in image) | `VID 0x1210 / PID 0x0016`, USB 1.1, 352-byte config, 5 interfaces |
+| conclusion | the app crashes in the boot DSP stream; the **bootloader/recovery USB stack** is what enumerates now. No MIDI, so the MIDI updater cannot enter update mode. |
+
+**Recovery paths to try, in order:**
+
+1. **Update mode by button at power-on.** The same updater's own XML documents
+   the DigiTech pattern for the MX300/MX400: *power off → hold **Store +
+   Effect Bypass** → power on → when the display reads **"UP"**, press Next*.
+   The RP500 firmware contains the boot strings `RP 500`, `UPDATE`, `UPLOAD`
+   (bank 15 offset `0x2D00`), so the same screen exists. On the RP500 the
+   Effect Bypass is the **Bypass footswitch** (the tuner switch); the other
+   candidate is the **Amp/Cabinet Bypass** button. If `UPLOAD` appears, run
+   `updater_2.3_stock` (or `updater_2.1`) and flash.
+2. **DFU path.** The `FFFF:FFFE` node is a valid, stable USB device. Bind a
+   WinUSB/libusb driver and read its descriptors with `dfu-util -l` to learn
+   the alternate settings and the expected image/format. Do not write until
+   the descriptors are understood.
+3. **External flash programming** is the guaranteed fallback (chip identity
+   still to be confirmed from the board).
+
+**Do not** reflash the 2.2 candidate.
 
 ---
 
