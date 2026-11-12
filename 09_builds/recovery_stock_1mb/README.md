@@ -13,6 +13,10 @@ image, not the `.DigBin` container.
 | Container equivalent | `01_source_firmware/rp500V20.DigBin`, SHA-256 `01d94790963a8c282fb25b322da5247b0b4b8d9b6063132b52bcf3894820a070` |
 | Verification | the flat image was reconstructed from the `.DigBin` records and is byte-identical |
 
+> **Printable briefs for the technician:** `RP500_reflash_brief_PT-BR.pdf`
+> (Portuguese) and `RP500_reflash_brief_EN.pdf` (English). Both include the
+> board photos and the 3.3 V / U19 warnings.
+
 ## The target
 
 - **U26**, TSOP-48 parallel NOR flash on the AudioDNA2 external bus.
