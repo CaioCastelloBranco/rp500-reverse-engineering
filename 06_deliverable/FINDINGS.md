@@ -341,10 +341,13 @@ like Direct if the DSP renders the block. The static CAIO4X12 model may still
 be selected; the **stock CAIO4X12** image is the baseline that separates
 "ignored" from "rendered".
 
-**Status:** built and verified in uCsim on the CAIO4X12 base (stock path:
-exact 24-byte descriptor, no `0xF5`, counter `0x0018`, 2 passes). **Flash
-pending user action**; steps and restore in
-`05_evidence/2026-11-11_s3b_checkpoint.md` §6.
+**Status:** built and verified in uCsim on the CAIO4X12 base. The production
+scan is now exercised with positive/negative controls: **585 → 512-byte
+impulse + `0xF5`**; **584 → stock 24-byte descriptor**; **no cab → stock
+24-byte descriptor**. The production gate (the payload) is unchanged; the
+controls use simulator-only gates that write the cab value to `0xF6AA` and
+then run the same scan code. **Flash pending user action**; steps and restore
+in `05_evidence/2026-11-11_s3b_checkpoint.md` §6.
 
 **Restore:** `09_builds/updater_2.1` returns the pre-gate CAIO4X12 image
 (revision 2.1 > device 2.0, default filter). `09_builds/updater_2.3_stock` is

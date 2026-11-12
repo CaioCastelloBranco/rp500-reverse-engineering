@@ -39,8 +39,15 @@ and verified**. The updater was opened at **17:11**, but the log shows only
 | `GSP2101 Clean Tube` (amp 328) and `GSP2101 Sat Tube` (329) force **CAIO4X12** | cab index 24, cab ID **585** |
 | The gate's stock path | sends the exact **24-byte descriptor**, no terminator, counter `0x0018`, 2 passes |
 | The gate's IR path (test gate) | sends **512 bytes of the IR table in order, then `0xF5`**, counter `0x0200`, 2 passes |
+| **Production scan, positive (585)** | the scan finds `00 02 49` → **512-byte impulse table + `0xF5`**, counter `0x0200`, 2 passes |
+| **Production scan, negative (584)** | the scan rejects `00 02 48` → stock **24-byte descriptor**, no `0xF5`, counter `0x0018` |
+| **Production scan, no cab value** | stock **24-byte descriptor**, no `0xF5`, counter `0x0018` |
 | Boot cannot fire | the edit buffer at `0xF6AA` is zero at the boot stream |
 | The DSP block | **still unmeasured** — uCsim's model always acknowledges |
+
+The positive/negative scan tests use simulator-only gates that write the cab
+value to `0xF6AA` and then run the **production scan code**; the production
+gate (the payload) is unchanged.
 
 Last full run: **`S3b host-logic: PASS`**. Before the final documentation edit,
 the gates were `verify_all.py` 253/253, `audit_claims.py` 115/115,

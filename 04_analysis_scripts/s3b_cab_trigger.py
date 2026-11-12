@@ -189,36 +189,45 @@ def run_case(patched, target, runs, tag, outdir, f5_pc):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", type=int, default=3000)
-    ap.add_argument("--case", choices=("both", "target", "stock"), default="both")
+    ap.add_argument("--case", choices=("all", "scan", "negative", "stock"),
+                    default="all")
     ap.add_argument("--base-image", default=FW,
                     help="flat 1 MB base (default: stock rp500_v20.bin)")
+    ap.add_argument("--ir-table", default=os.path.join(ROOT, "IR", "impulse128.bin"),
+                    help="512-byte IR table (default: the 128-tap impulse)")
     args = ap.parse_args()
     if not os.path.exists(S51):
         print("FAIL: uCsim not found at", S51)
         return 1
 
     img = open(args.base_image, "rb").read()
-    prod = build(img, "s3b_gate")
-    test = build(img, "s3b_gate_test")
-    print("production gate %d bytes, test gate %d bytes, source %d bytes, table @0x%04X"
-          % (prod[3], test[3], prod[4], TABLE_AT))
-    print("terminator capture pc: prod 0x%04X, test 0x%04X"
-          % (prod[2], test[2]))
+    ir = open(args.ir_table, "rb").read() if os.path.exists(args.ir_table) else None
+    prod = build(img, "s3b_gate", table=ir)
+    scan = build(img, "s3b_gate_scan_test", table=ir)
+    neg = build(img, "s3b_gate_scan_neg", table=ir)
+    print("gates: prod %d B, scan %d B, neg %d B, source %d B, table %d B"
+          % (prod[3], scan[3], neg[3], prod[4], len(prod[1])))
+    print("terminator pcs: prod 0x%04X, scan 0x%04X, neg 0x%04X"
+          % (prod[2], scan[2], neg[2]))
 
     out = os.path.join(os.environ.get("TEMP", "."), "opencode", "rp500_s3b")
     desc = img[15 * BANK + DESCRIPTOR_AT:15 * BANK + DESCRIPTOR_AT + 24]
 
     ok = True
-    for target, tag, expect_len, expect_term in (
-            (True, "target cab 585", N_BYTES, True),
-            (False, "stock cab (zero)", 24, False)):
-        if args.case != "both" and args.case != ("target" if target else "stock"):
+    for case, gate_build, target, tag, expect_len, expect_term in (
+            ("scan", scan, True,
+             "scan finds 585 (production scan + impulse)", N_BYTES, True),
+            ("negative", neg, False,
+             "scan rejects 584 (negative control)", 24, False),
+            ("stock", prod, False,
+             "no cab value (stock path)", 24, False)):
+        if args.case not in ("all", case):
             continue
         print("\n=== %s ===" % tag)
-        patched, table, f5_pc, glen, slen = test if target else prod
+        patched, table, f5_pc, glen, slen = gate_build
         stream, exits, log_path = run_case(
             patched, target, args.runs, tag,
-            os.path.join(out, "target" if target else "stock"), f5_pc)
+            os.path.join(out, case), f5_pc)
         print("  bytes at 0xD070: %d, exits: %d" % (len(stream), len(exits)))
         if not stream:
             print("  FAIL: no bytes captured")
