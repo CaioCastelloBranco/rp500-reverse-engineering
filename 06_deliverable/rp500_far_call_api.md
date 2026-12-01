@@ -121,6 +121,33 @@ So the far-call surface is shared platform code — consistent with the Phase 3
 finding that RP500/RP1000 are one codebase. The targets differ in address
 because the link layout differs, but the shape and count are the same.
 
+### 5.2 What the 95 entry points touch
+
+With the API seeded, all 95 are present in bank 15 and can be classified from
+the inventory's port data (`2026-12-01_far_call_api_targets.tsv`):
+
+| Group | Count |
+|---|---:|
+| Touch the DSP window (`0xD000–0xDFFF`) | **3** |
+| Write the command ports (`0xE000–0xE8FF`) | **8** |
+| Carry a Keil name | 0 |
+| Still missing from the map | 0 |
+
+The DSP-facing ones:
+
+| Target | Size | Access |
+|---|---:|---|
+| `0x9D44` | 455 | reads `D05A/D05B`, writes `D05B` (status/handshake) |
+| `0xD4CD` | 72 | writes `D02A/D02C` |
+| `0xD6B4` | 66 | writes `D01F`; command ports `E000 E200 E400 E600` |
+
+`0xD6B4` is the DSP command/select entry: it is the function that writes
+`D01F = 0xA0`, then drives `0xE200`, `0xE400` and `0xE600` — the only API entry
+that touches the chip-select/control ports. That makes it the natural starting
+point for naming the DSP control path from the service-bank side.
+
+The remaining 84 entries do not touch the DSP at all: preset/UI/data services.
+
 ## 6. Reproduce
 
 ```powershell

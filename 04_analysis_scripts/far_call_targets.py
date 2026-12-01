@@ -46,6 +46,8 @@ def main():
     ap.add_argument("--image", default="rp500_v20.bin")
     ap.add_argument("--emit-seeds")
     ap.add_argument("--inventory")
+    ap.add_argument("--classify-out",
+                    help="write a TSV of the 95 targets with their DSP/port access")
     args = ap.parse_args()
 
     path = args.image if os.path.isabs(args.image) else os.path.join(
@@ -76,15 +78,29 @@ def main():
 
     if args.inventory and os.path.exists(args.inventory):
         known = {}
+        rows = {}
         for line in open(args.inventory, encoding="utf-8").readlines()[1:]:
             p = line.rstrip("\n").split("\t")
             if p[0] == "15":
                 known[p[1]] = p[2]
+                rows[p[1]] = p
         missing = [t for t in targets if "%04X" % t not in known]
         print("targets already functions in bank 15: %d" % (len(targets) - len(missing)))
         print("targets NOT in the bank-15 inventory: %d" % len(missing))
         print("  " + " ".join("%04X" % t for t in sorted(missing)[:24]) +
               (" ..." if len(missing) > 24 else ""))
+
+        if args.classify_out:
+            with open(args.classify_out, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write("target\tname\tsize\tdsp_reads\tdsp_writes\te000_writes\tother_xdata\n")
+                for t in sorted(targets):
+                    key = "%04X" % t
+                    r = rows.get(key)
+                    if r:
+                        fh.write("\t".join([key, r[2], r[3], r[11], r[12], r[13], r[14]]) + "\n")
+                    else:
+                        fh.write("\t".join([key, "(missing)", "", "", "", "", ""]) + "\n")
+            print("wrote %s" % args.classify_out)
     return 0
 
 
