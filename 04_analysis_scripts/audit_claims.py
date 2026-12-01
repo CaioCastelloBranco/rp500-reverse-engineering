@@ -761,6 +761,29 @@ check("RP500 0x73 is a mode selector (values 4/12), not the GSP commit",
       _b7[0x6A3F:0x6A42] == bytes.fromhex("12 ea 25") and
       _b7[0xEA2E:0xEA31] == bytes.fromhex("24 fc 60"))
 
+# --- fixed DSP init and parameter index (agent_desc, 2026-12-01) ---------
+_ad15 = _rp[15 * 0x10000:16 * 0x10000]
+_ad14 = _rp[14 * 0x10000:15 * 0x10000]
+_ad_desc = bytes.fromhex("c9 12 12 34 12 10 00 09 01 01 0c 50 0a 20 01 00 "
+                         "12 ab 02 0a ed 02 00 1f")
+_ad_img = _ad15[0x2CBB:0x2CBB + 0x71]
+check("RP500 0xB7E0 is ADD A,ACC (25 E0), not an immediate",
+      _ad15[0xB7E0:0xB7E2] == bytes.fromhex("25 e0"))
+check("RP500 0x2E2C[0] is the DSP base 0xD000",
+      _ad15[0x2E2C:0x2E2E] == b"\xd0\x00")
+check("the 24-byte DSP descriptor occurs exactly twice in the image",
+      _rp.count(_ad_desc) == 2, str(_rp.count(_ad_desc)))
+check("the 113-byte register image occurs twice and is identical in banks 14/15",
+      _rp.count(_ad_img) == 2 and _ad14[0x2C80:0x2C80 + 0x71] == _ad_img)
+check("the DSP builder is start-up only (3x LCALL B7C3, 3x LCALL BDE7)",
+      _rp.count(bytes.fromhex("12 b7 c3")) == 3 and
+      _rp.count(bytes.fromhex("12 bd e7")) == 3)
+_ad_b6 = _rp[6 * 0x10000:7 * 0x10000]
+check("RP500 parameter index: slot 0 WAH_ONBY, slot 25 CAB_TYPE, slot 103 LFO2_WAVE",
+      _ad_b6[0xC563:0xC563 + 9] == b"WAH_ONBY\x00" and
+      _ad_b6[0xC563 + 18 * 25:0xC563 + 18 * 25 + 9] == b"CAB_TYPE\x00" and
+      _ad_b6[0xC563 + 18 * 103:0xC563 + 18 * 103 + 9] == b"LFO2_WAVE")
+
 # ----------------------------------------------------------------- [13] ----
 print("\n[13] Archive hygiene")
 for f in ("00_master/README_FIRST.md", "00_master/PROJECT_STATE.md",

@@ -77,6 +77,12 @@ index 9) and 27 IDs in `570–585` and `608–627`, including `627` for `JBL 2X1
 `DREAD AC` has **no** ID there. The shape is the same, the list is
 product-specific. See `05_evidence/2026-12-01_rp1000_cab_tables.md`.
 
+**The cab id does not select a DSP descriptor.** `CAB_TYPE` is parameter index
+**25** of the 104-entry RP500 name array at bank 6 `0xC563`; its value is sent as
+an ordinary parameter. The DSP initialisation is fixed and start-up only
+(`rp500_dsp_driver.md` §4.1), so adding user slots is a data-table + parameter
+change plus a new stream, not a per-cab descriptor swap.
+
 ## 4. Relation to the GSP tables
 
 The GSP's internal 44-name list (`gsp1101_cab_tables.md`) contains **the same 25

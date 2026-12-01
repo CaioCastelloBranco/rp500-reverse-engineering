@@ -154,6 +154,26 @@ routine**: two independent copies, same data, same handshake.
    `.data`) contains a literal `0xA0` write to `0xE000`; the `0xA0` near bank 15
    `0xD6B7` targets `0xD01F`. See C10.
 
+### 4.1 There is no per-cab descriptor selection
+
+The builder is **start-up only and fixed** (agent report `agent_desc_report.md`):
+
+- `0xB7C3` has exactly three call sites (`0x8A9D`, `0x8B04`, `0xCBF0`) and
+  `0xBDE7` exactly three (`0x8AB3`, `0xCC03`, `0xCC13`), all inside the two
+  start-up routines (`0x89D2`, `0xCBC4`).
+- `0x2E2C` is indexed once, with index 0: the prologue zeroes the 16-bit local
+  and the bound check compares it with 1; `0x2E2C[0] = 0xD000`.
+- The 24-byte descriptor and the 113-byte register image each occur **exactly
+  twice** in the 1 MiB image — the bank-14 and bank-15 copies of the same
+  driver — not once per cabinet.
+- `CAB_TYPE` is parameter **index 25** of the 104-entry name array at bank 6
+  `0xC563`; its value (`570…626`) is a cabinet id, not an index into any DSP
+  table.
+
+So changing the cabinet cannot re-send a different descriptor: the RP500 sends
+one fixed DSP initialisation and selects voicing later as an ordinary parameter.
+The port must **add** a stream, not swap a per-cab blob.
+
 ## 5. What this does **not** establish
 
 - **Whether the DSP consumes a variable-length block.** This is the project

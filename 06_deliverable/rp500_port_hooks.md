@@ -19,6 +19,13 @@ finds exactly three call sites, all in bank 15:
 `0xCC03` and `0xCC13` are a paired sequence (start → service call → start), so the
 stream is re-armed during DSP reconfiguration, not only at boot.
 
+**The descriptor is fixed.** There is no per-cab descriptor selection: the
+24-byte descriptor and the 113-byte register image each occur only in the two
+driver copies, the builder is reached only from the two start-up routines, and
+`CAB_TYPE` is an ordinary parameter (index 25) whose value cannot index them
+(`rp500_dsp_driver.md` §4.1). The user-cab stream is therefore an **addition**
+to a fixed initialisation, not a replacement for a per-cab blob.
+
 The descriptor copier `0xB864` is called once, from `0xB7DC` (bank 15).
 
 ## 2. Where code can live

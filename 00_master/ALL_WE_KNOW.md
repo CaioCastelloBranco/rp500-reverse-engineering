@@ -421,6 +421,14 @@ feature, not a reference implementation you can rely on.
     `CAB_EN_XLR_LPF` — and a separate 10-parameter `EQ_*` block plus `AMPEQ_*`.
     Cab voicing is inside the DSP, selected by index.
     (`gsp1101_parameter_model.md`)
+20. **The RP500's DSP initialisation is fixed and start-up only.** Two blobs are
+    sent once: a 113-byte register image (bank 15 `0x2CBB` → `0xD000+i`, hole at
+    `0x59`) and a 24-byte descriptor (bank 15 `0x2E3B` → `0xD070`). Each occurs
+    exactly twice in the image (the bank-14/15 driver copies). `CAB_TYPE` is
+    parameter index **25** of the 104-entry name array at bank 6 `0xC563`; its
+    value is sent later as an ordinary parameter and cannot index these tables.
+    There is no per-cab descriptor selection. (`rp500_dsp_driver.md` §4.1,
+    `agent_desc_report.md`)
 
 ## 8. What is still open
 
