@@ -49,7 +49,14 @@ also carries `0x73`, `0x74`, `0x7A`, `0x7E`).
 | `0x7E` | `0x6A93` | inline (unsupported) |
 
 The common exit is `0x6A8D` (`MOV R0,38h ; MOV @R0,R7 ; SJMP 0x6A9D`), and the
-"unsupported" handler stores `0xFF` at the same scratch cell.
+"unsupported" handler stores `0xFF` at the same scratch cell
+(`0x6A93: A8 38 76 FF`).
+
+**Cross-product warning.** The GSP user-cab upload uses opcodes `0x7A` (data) and
+`0x73` (commit). On the RP500, `0x7A` is mapped to the *unsupported* stub, and
+`0x73` is a mode selector (payload values 4 and 12 call `0x0D91`/`0x0D8B`), not
+a store/commit. The opcode numbers collide; the handlers do not. A user-cab
+receiver on the RP500 cannot reuse either path as-is.
 
 ## 2. `MOVE_PRESET` (`0x39`)
 

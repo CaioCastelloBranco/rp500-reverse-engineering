@@ -748,6 +748,18 @@ check("C63 masks the 0x1483 ring index with 0x3F",
 check("C63 0x1480 table is 5-byte strided and read with MOVC",
       _b15c[0x4256:0x4265] ==
       bytes.fromhex("75 f0 05 a4 24 80 f5 82 e4 34 14 f5 83 e4 93"))
+_b7 = _rp[7 * 0x10000:8 * 0x10000]
+_rows = {_b7[0x699E + 3 * _i]: (_b7[0x699E + 3 * _i + 1] << 8) |
+         _b7[0x699E + 3 * _i + 2] for _i in range(25)}
+check("RP500 MIDI dispatch has 25 entries and ends 7F 00 00",
+      len(_rows) == 25 and _b7[0x69E9:0x69EC] == bytes.fromhex("7f 00 00"))
+check("RP500 dispatch maps 0x7A to the unsupported stub 0x6A93",
+      _rows.get(0x7A) == 0x6A93 and
+      _b7[0x6A93:0x6A97] == bytes.fromhex("a8 38 76 ff"))
+check("RP500 0x73 is a mode selector (values 4/12), not the GSP commit",
+      _rows.get(0x73) == 0x6A3F and
+      _b7[0x6A3F:0x6A42] == bytes.fromhex("12 ea 25") and
+      _b7[0xEA2E:0xEA31] == bytes.fromhex("24 fc 60"))
 
 # ----------------------------------------------------------------- [13] ----
 print("\n[13] Archive hygiene")

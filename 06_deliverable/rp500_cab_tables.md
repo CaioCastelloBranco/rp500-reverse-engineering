@@ -65,7 +65,12 @@ The same 28-name sequence appears in:
 - `rp500_v14.bin` bank 4 `0x43DD` (big-endian, **odd** offset)
 
 So the table moves between builds, and an odd-offset table exists — worth
-remembering when scanning other images.
+remembering when scanning other images. The **IDs are stable**: v12 (`0x53F0B`)
+and v14 (`0x53EE1`) both carry the same 27 values as v20.
+
+RP355 V14 has no `CHAMP1X8` label at all: it shares only the runtime with the
+RP500, not the cabinet list. The GSP has the same 25 abbreviations plus its
+extras (`gsp1101_cab_tables.md`).
 
 **RP1000 V12 is not identical.** It has **26** model names (adds `JBL 2X15` at
 index 9) and 27 IDs in `570–585` and `608–627`, including `627` for `JBL 2X15`;
