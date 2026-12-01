@@ -143,7 +143,7 @@ The DSP count is a product-tier choice, not a feature flag.
 - Code is read with `MOVC A,@A+DPTR`; XDATA with `MOVX`.
 - Bank 14 and bank 15 contain the DSP driver (the two code-space stream sites
   live there).
-- `verify_all.py` (253 checks) and `audit_claims.py` (134 checks) re-derive the
+- `verify_all.py` (253 checks) and `audit_claims.py` (136 checks) re-derive the
   load-bearing facts from the images.
 
 ---

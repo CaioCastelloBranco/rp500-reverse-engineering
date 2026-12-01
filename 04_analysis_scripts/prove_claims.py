@@ -512,6 +512,40 @@ claim(
         % _a0_is_d01f,
     ])
 
+# --------------------------------------------------------------- C11 -------
+# The interleaved GSP extraction was 8 bytes off.  Discriminating test: the
+# bank stub must be at k*0x10008, not k*0x10008+8, and the stream base-build
+# instruction must land on body offset 0x2F46 rather than 0x2F3E.
+_c63raw = readfile(os.path.join(FW, "c63_fw.bin"))
+_stub = bytes.fromhex("ea806802307a5391")
+_baseb = bytes.fromhex("74032ef582e43426f583")
+_hit = _c63raw.find(_baseb)
+_lay_ok = (_c63raw[0:8] == _stub and
+           _c63raw[0x10008:0x10010] == _stub and
+           _c63raw[8:16] != _stub)
+claim(
+    "C11",
+    "Where the GSP interleaved bank bodies start (NEW, 2026-12-01)",
+    "the C48/C63 bodies start at k*0x10008 + 8 (the payload16 extraction used "
+    "throughout the archive), so quoted instruction addresses are body offsets",
+    "the bodies start at k*0x10008 and the 8-byte descriptor follows each body. "
+    "Instruction addresses quoted against the old extraction are 8 bytes low; "
+    "encoded CPU values (source bases, XRAM cells) are unchanged.",
+    old_holds=False,
+    new_holds=(_lay_ok and _hit >= 0 and (_hit % 0x10000) == 0x2F46),
+    evidence=[
+        "c63_fw.bin[0:8] = %s (bank stub)" % _c63raw[0:8].hex(" "),
+        "c63_fw.bin[0x10008:0x10010] = %s (next bank stub)" % _c63raw[0x10008:0x10010].hex(" "),
+        "c63_fw.bin[8:16] = %s (what the +8 extraction would call bank 0)"
+        % _c63raw[8:16].hex(" "),
+        "stream base-build pattern first at body offset 0x%04X (old convention: 0x%04X)"
+        % ((_hit % 0x10000) if _hit >= 0 else -1,
+           ((_hit % 0x10000) - 8) if _hit >= 0 else -1),
+        "the same image still yields 34 0xD070 stores and 34 0xF5 terminators, "
+        "so the structural claims are unaffected - only the quoted instruction "
+        "addresses move +8",
+    ])
+
 # ---------------------------------------------------------------- report ----
 print("=" * 100)
 print("PROOF OF CHANGED AND NEW CLAIMS")

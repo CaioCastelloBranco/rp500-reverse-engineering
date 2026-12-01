@@ -54,7 +54,7 @@ whole scheme, the copy-and-audit procedure and the reading order are in
 | `09_builds` | Patched firmware builds (flat `.bin` + `.DigBin`) and the **2.1 updater** |
 | `IR` | Custom cabinet impulse responses used for the hardware test (WAV source files) |
 
-Project root also contains `verify_all.py` — the self-contained checker that validates every claim in this archive against the artifacts above (**253 checks, all passing**) — and `04_analysis_scripts/audit_claims.py`, a second, independent claim-by-claim audit (**134 checks, all passing**).
+Project root also contains `verify_all.py` — the self-contained checker that validates every claim in this archive against the artifacts above (**253 checks, all passing**) — and `04_analysis_scripts/audit_claims.py`, a second, independent claim-by-claim audit (**136 checks, all passing**).
 
 ### The scripts that matter most
 

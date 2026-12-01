@@ -679,6 +679,16 @@ check("bank 15 derives the command from 0xFDFC: |1 at 0xBE19, &~1 at 0xBDF3",
 check("the 0xA0 near bank 15 0xD6B7 targets 0xD01F, not 0xE000",
       b15[0xD6B4:0xD6BA] == b"\x90\xd0\x1f\x74\xa0\xf0")
 
+# --- GSP interleaved layout (C11) ----------------------------------------
+_c63raw = readfile(os.path.join(FW, "c63_fw.bin"))
+_stub = bytes.fromhex("ea806802307a5391")
+check("GSP bank bodies start at k*0x10008 (not +8)",
+      _c63raw[0:8] == _stub and _c63raw[0x10008:0x10010] == _stub
+      and _c63raw[8:16] != _stub,
+      _c63raw[0:8].hex(" "))
+check("the C63 stream base-build instruction is at body offset 0x2F46",
+      (_c63raw.find(bytes.fromhex("74032ef582e43426f583")) % 0x10000) == 0x2F46)
+
 # ----------------------------------------------------------------- [13] ----
 print("\n[13] Archive hygiene")
 for f in ("00_master/README_FIRST.md", "00_master/PROJECT_STATE.md",
