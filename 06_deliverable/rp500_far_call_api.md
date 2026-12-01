@@ -1,91 +1,140 @@
 # RP500 far-call API and the service bank
 
-**Status:** Phase 2/3 finding. Static analysis; nothing flashed.
-**Image:** `rp500_v20.bin`. **Tool:** `04_analysis_scripts/far_call_targets.py`.
+**Status:** Phase 2/3, corrected 2026-12-01. Static analysis; nothing flashed.
+**Image:** `rp500_v20.bin`.
+**Tools:** `04_analysis_scripts/far_call_targets.py`, `bank15_report.py`,
+`bank_inventory.py`, `splice_bank_sweep.py`.
 
 ---
 
-## 1. The thunk table
+## 1. Sixteen dispatchers, one per target bank
 
-Every bank contains the **same 95 thunks**, at the same offsets
-(`0x03B9`–`0x0F95`), each of the form:
+Bank 0 holds a table of **16 dispatchers** at
+
+```
+0x027C + 0x13*k          k = 0 .. 15
+```
+
+Each is the same 19-byte routine, ending in `LJMP 0x0200 + 8*k`:
+
+```
+0x027C: E5 90      MOV A,P1
+0x027E: 54 0F      ANL A,#0Fh       ; caller's bank (P1 low nibble)
+0x0280: C4         SWAP A
+0x0281: 03         RR A             ; A = caller_bank * 8
+0x0282: C0 E0      PUSH ACC
+0x0284: 74 02      MOV A,#02h
+0x0286: C0 E0      PUSH ACC         ; return address high byte
+0x0288: C0 82      PUSH DPL
+0x028A: C0 83      PUSH DPH
+0x028C: 02 02 00   LJMP 0200h       ; bank-select stub for k = 0
+```
+
+`0x0200 + 8*k` is a four-byte stub:
+
+```
+75 90 F0|k 22     MOV P1,#F0h|k ; RET
+```
+
+So the dispatcher pushes the target address and the caller's return stub, selects
+bank *k*, and `RET`s to the target. The target's own `RET` lands on the caller's
+stub, which restores P1 and returns to the caller.
+
+| k | Dispatcher | Stub | P1 |
+|---:|---|---:|---:|
+| 0 | `027C` | `0200` | `F0` |
+| 1 | `028F` | `0208` | `F1` |
+| 2 | `02A2` | `0210` | `F2` |
+| 3 | `02B5` | `0218` | `F3` |
+| 4 | `02C8` | `0220` | `F4` |
+| 5 | `02DB` | `0228` | `F5` |
+| 6 | `02EE` | `0230` | `F6` |
+| 7 | `0301` | `0238` | `F7` |
+| 8 | `0314` | `0240` | `F8` |
+| 9 | `0327` | `0248` | `F9` |
+| 10 | `033A` | `0250` | `FA` |
+| 11 | `034D` | `0258` | `FB` |
+| 12 | `0360` | `0260` | `FC` |
+| 13 | `0373` | `0268` | `FD` |
+| 14 | `0386` | `0270` | `FE` |
+| 15 | `0399` | `0278` | `FF` |
+
+`0x0399` is therefore the **bank-15** dispatcher, not a single universal
+trampoline. `0x03AC` is a separate computed-jump helper
+(`MOV A,R7 ; SWAP A ; RR A ; MOV DPTR,#0200h ; JMP @A+DPTR`), not a bank
+selector.
+
+## 2. The thunk table is 508 entries, not 95
+
+Every bank carries the **same 508 thunks** at the same offsets
+(`0x03B3`–`0x0F95`), each of the form:
 
 ```
 MOV DPTR,#target
-LJMP 0x0399
+LJMP <dispatcher>
 ```
 
 Example, bank 7:
 
 ```
 0x0B4B: 90 D8 AD   MOV DPTR,#D8ADh
-0x0B4E: 02 03 99   LJMP 0399h
+0x0B4E: 02 03 99   LJMP 0399h       ; bank 15
 ```
 
-## 2. The trampoline at `0x0399`
+The offset→target map is identical in all 16 source banks; only the dispatcher
+selector differs per thunk. The surface splits by target bank as follows:
 
-```
-0x0399: E5 90      MOV A,P1          ; caller's bank
-0x039B: 54 0F      ANL A,#0Fh
-0x039D: C4         SWAP A
-0x039E: 03         RR A              ; A = bank * 8
-0x039F: C0 E0      PUSH ACC
-0x03A1: 74 02      MOV A,#02h
-0x03A3: C0 E0      PUSH ACC          ; return address = 0x0200 + bank*8
-0x03A5: C0 82      PUSH DPL
-0x03A7: C0 83      PUSH DPH
-0x03A9: 02 02 78   LJMP 0278h        ; bank-select entry 15 (MOV P1,#FFh ; RET)
-```
+| Target bank | Thunks | Distinct targets |
+|---:|---:|---:|
+| 0 | 16 | 1 |
+| 1 | 16 | 1 |
+| 2 | 16 | 1 |
+| 3 | 384 | 24 |
+| 4 | 688 | 43 |
+| 5 | 2,336 | 146 |
+| 6 | 592 | 37 |
+| 7 | 1,888 | 118 |
+| 8 | 0 | 0 |
+| 9 | 160 | 10 |
+| 10 | 16 | 1 |
+| 11 | 160 | 10 |
+| 12 | 0 | 0 |
+| 13 | 0 | 0 |
+| 14 | 336 | 21 |
+| 15 | 1,520 | 95 |
+| **Total** | **8,128** | **508 (bank, target) / 502 offsets** |
 
-`0x0278` is the P1 select stub for **bank 15**, followed by `RET`. That `RET`
-pops `DPH/DPL` and jumps to the target — so **every thunk target executes in
-bank 15**. The target's own `RET` pops the pushed `0x0200 + caller_bank*8`,
-which selects the caller's bank and returns to the caller.
+Banks 8, 12 and 13 are not reached by a far-call thunk at all. The 508
+(bank, target) pairs collapse to 502 distinct offsets because six offsets are
+shared by two target banks.
 
-So `0x0399` is a cross-bank call, with bank 15 as the fixed service bank:
+## 3. The 95-entry bank-15 API
 
-```
-caller (bank N)
-  -> thunk (MOV DPTR,#target ; LJMP 0399)
-  -> 0399: push 0x0200+N*8 as return, select bank 15, RET to target
-  -> target runs in bank 15
-  -> target RET -> bank-N select stub -> RET -> caller
-```
+The **95 distinct targets reached through `0x0399`** run in **bank 15**. Each is
+referenced from all 16 source banks: 95 × 16 = 1,520 thunk sites. These are the
+service-bank API, and they are what earlier notes meant by "the 95 entry
+points". The number is right; the description "every bank carries 95 thunks" was
+not — it carries 508, of which 95 select bank 15.
 
-## 3. The API surface
+This is a genuine reachability gap in a per-bank sweep: **52 of the 95 targets
+were missing** from the bank-15 function map (43 were already present). Seeding
+them is what produced the API analysis below. The current deterministic bank-15
+inventory has **497 entries / 416 logical functions**.
 
-| Metric | Value |
-|---|---:|
-| Thunks per bank | **95** |
-| Distinct targets | **95** |
-| Banks carrying the table | all 16 |
-| Target bank | **15** |
+### Reconciliation of the dispatcher correction
 
-The 95 targets are the platform's far-call API. They are reached only from
-*other* banks, which is why a per-bank sweep of bank 15 never sees them as call
-targets: **52 of the 95 were missing from the bank-15 inventory** (only 43 were
-present as functions).
+The DSP-API agent observed that thunks such as `04D9`, `0515`, `051B`, `0B7B`,
+`0F11` and `0F17` use `LJMP 0x02DB` / `LJMP 0x0301`, not `0x0399`. That is
+correct: `0x02DB` is bank 5 and `0x0301` is bank 7. But those thunks are not part
+of the 95 — the 95 were enumerated specifically as the `LJMP 0x0399` subset, and
+`0x0399` selects bank 15. So "all 95 run in bank 15" stands; what needed fixing
+was the claim that *the whole thunk block* uses `0x0399`.
 
-**Measured fix:** seeding bank 15 with the 95 targets takes it from **444 to 496
-functions** at the seed stage (+52). After the Keil symbols are applied the net
-inventory gain is **+31** (465 → 496), because 21 of the targets coincide with
-library offsets already created by symbol application. Both numbers measure the
-same recovery; the seed-stage figure is the API's true size.
+## 4. Why bank 15: the service bank
 
-Missing targets (first 24):
-
-```
-5D42 781A 7DC4 8056 93E0 99A1 AB6C AF70 B6A9 BA95 BF75 C033
-C3A1 C4E3 C58F CA56 CB4E CD20 CEBF CF22 D043 D25D D2AF D300 ...
-```
-
-This is a genuine, enumerable reachability gap — unlike `?C?ICALL2`, these
-targets are constants.
-
-## 4. Consequence for the preset chain
-
-The earlier protocol note wrote the `MOVE_PRESET` path as
-`0xABD2 → 0x0B4B → 0xD8AD` without a bank. With the trampoline decoded:
+The 95 exports include the DSP driver (`0xB8xx`–`0xBExx`), the storage driver
+(`0xD8xx`) and the preset services. `0xD8AD` is the storage entry reached from
+bank 7:
 
 ```
 bank 7  0xABD2  MOVE_PRESET handler
@@ -94,75 +143,100 @@ bank 15 0xD8AD  storage entry point
 ```
 
 `0xD8AD` in **bank 7** is unrelated code; the driver is the bank-15 copy. Bank 15
-also holds `BUSY ` (`0x520B`) and `FLERR ` (`0x524C`), consistent with a
-storage/serial driver living in the service bank.
+also holds `BUSY ` (`0x520B`) and `FLERR ` (`0x524C`).
 
-## 5. Why this matters
+## 5. What the 95 touch
 
-- Bank 15 is the **service bank**: the DSP driver (`0xB8xx`–`0xBExx`), the storage
-  driver (`0xD8xx`) and 95 exported entry points.
-- The API is a clean, 95-entry surface: name it once and every cross-bank call in
-  every product becomes readable.
-- It gives a principled seeding list for bank 15 (and for the RP1000 equivalent).
-
-### 5.1 It is a platform API, not an RP500 one
-
-RP1000 v1.2 has the identical structure:
-
-| | RP500 | RP1000 |
-|---|---|---|
-| thunks per bank | 95 | 95 |
-| thunk offsets | `0x03B9`–`0x0F95` | `0x03B9`–`0x0F77` |
-| distinct targets | 95 | 95 |
-| targets missing from bank-15 inventory | 52 | **52** |
-| bank 15 at seed stage | 444 → 496 | 445 → **498** |
-
-So the far-call surface is shared platform code — consistent with the Phase 3
-finding that RP500/RP1000 are one codebase. The targets differ in address
-because the link layout differs, but the shape and count are the same.
-
-### 5.2 What the 95 entry points touch
-
-With the API seeded, all 95 are present in bank 15 and can be classified from
-the inventory's port data (`2026-12-01_far_call_api_targets.tsv`):
+Classified from the refreshed inventory
+(`05_evidence/2026-12-01_far_call_api_targets.tsv`):
 
 | Group | Count |
 |---|---:|
-| Touch the DSP window (`0xD000–0xDFFF`) | **3** |
-| Write the command ports (`0xE000–0xE8FF`) | **8** |
+| Touch the DSP window (`0xD000`–`0xDFFF`) | **3** |
+| Write the command ports (`0xE000`–`0xE8FF`) | **7** |
 | Carry a Keil name | 0 |
 | Still missing from the map | 0 |
 
-The DSP-facing ones:
+The DSP-facing entries:
 
 | Target | Size | Access |
 |---|---:|---|
-| `0x9D44` | 455 | reads `D05A/D05B`, writes `D05B` (status/handshake) |
-| `0xD4CD` | 72 | writes `D02A/D02C` |
-| `0xD6B4` | 66 | writes `D01F`; command ports `E000 E200 E400 E600` |
+| `0x9D44` | 455 | **reads `D05A` only** (polls bit 5 in a four-way handshake loop) |
+| `0xD4CD` | 72 | writes `D02A`, `D02C` |
+| `0xD6B4` | 66 | writes `D01F`; command writes `E000 E200 E400 E600` (also `EE00`, `FDF0`, `FDFC`); runs `D1B6/DFEF/CBC4/C953`, calls the bank-7 thunk `0F11`, then loops forever on the bank-5 thunk `0F17` — a mode entry, not a returnable function |
 
-`0xD6B4` is the DSP command/select entry: it is the function that writes
-`D01F = 0xA0`, then drives `0xE200`, `0xE400` and `0xE600` — the only API entry
-that touches the chip-select/control ports. That makes it the natural starting
-point for naming the DSP control path from the service-bank side.
+The seven command-port writers are `99A1`, `B0B2`, `B466`, `CF83`, `D62E`,
+`D671` and `D6B4`; all write `E000`, with `D6B4` adding `E200/E400/E600`.
 
-The remaining 84 entries do not touch the DSP at all: preset/UI/data services.
+`D6B4` is the clearest illustration of the dispatcher model: a bank-15 entry
+that hands control to bank 7 (`0F11` → `LJMP 0x0301`) and then loops on a bank-5
+call (`0F17` → `LJMP 0x02DB`).
 
-## 6. Reproduce
+`0xB8E8` reads `E800` bit 7 (`0xB91A: MOV DPTR,#E800 ; MOVX A,@DPTR`) but does
+**not** write it.
+
+### 5.1 DPTR correction (stale-DPTR artefacts removed)
+
+`bank15_report.py` used to keep a constant DPTR across `MOV DPL,...` /
+`MOV DPH,...`, so any later `MOVX` was attributed to the last constant pointer.
+It now invalidates the pointer on those writes. Regenerating the bank-15 tables
+changed 19 rows; the material ones:
+
+- `0x9D44`: the `D05B` read/write entries were stale; only `D05A` remains.
+- `0xB8E8`: the `E800` **write** was stale (it is the computed write at
+  `0xB940`); the genuine `E800` access is the read at `0xB91D`.
+- `0xAB02`/`0xAB5E`: the `D020` access belongs to a 14-byte function `AB5E`
+  carved out of the block, which is why the bank-15 row count moved 496 → 497.
+
+The fix is conservative: writing only `DPL` also discards a known `DPH`, so
+some `0x??xx` page information is lost. It changes no DSP classification here,
+but a page-preserving variant would be a future refinement.
+
+## 6. Cross-product: RP1000
+
+RP1000 v1.2 uses the same 16-dispatcher design and the same 95-entry bank-15
+surface. Two differences matter:
+
+- **Not the same binary.** The 95 bank-15 target addresses share **zero**
+  entries with the RP500's 95 — a relinked build, not a copy.
+- **Bank storage is staggered.** In the RP1000 file the `MOV P1,#F0h` stub sits
+  at bank offset `0x1F8 + 8k` in bank *k* (RP500: `0x200` in every bank), i.e.
+  each bank body is stored eight bytes late. The enumerator needs per-bank
+  calibration for RP1000; a single global `--file-offset` is not sufficient.
+
+The earlier table here ("95 thunks per bank") inherited the same undercount as
+the RP500 text; it should be read as "95 bank-15 targets", not "95 thunks".
+
+## 7. Reproduce
 
 ```powershell
-python 04_analysis_scripts\far_call_targets.py --inventory 05_evidence\2026-12-01_rp500_inventory.tsv --emit-seeds seeds.txt
-# or, integrated into the sweep (recommended):
-python 04_analysis_scripts\bank_sweep.py --image rp500_v20.bin --banks 15 --far-call-service-bank 15
+python 04_analysis_scripts\far_call_targets.py ^
+  --inventory 05_evidence\2026-12-01_rp500_inventory.tsv ^
+  --classify-out 05_evidence\2026-12-01_far_call_api_targets.tsv ^
+  --all-out 05_evidence\2026-12-01_far_call_surface.tsv
+
+# bank-15 tables after the DPTR fix
+python 04_analysis_scripts\bank15_report.py "%TEMP%\opencode\ghidra_bank15_dump2.log" ^
+  --prefix 2026-12-01_bank15
+
+# refresh only bank 15 of the inventory, then splice it back
+python 04_analysis_scripts\bank_sweep.py --image rp500_v20.bin --banks 15 ^
+  --far-call-service-bank 15 --out "%TEMP%\opencode\b15_sweep.tsv" --keep-logs
+python 04_analysis_scripts\bank_inventory.py --image rp500_v20.bin --banks 15 ^
+  --out "%TEMP%\opencode\b15_inventory.tsv"
+python 04_analysis_scripts\splice_bank_sweep.py ^
+  --inventory 05_evidence\2026-12-01_rp500_inventory.tsv ^
+  --sweep "%TEMP%\opencode\b15_inventory.tsv" --bank 15
 ```
 
-## 7. Next
+The full thunk map is `05_evidence/2026-12-01_far_call_surface.tsv`
+(`source_bank, thunk_offset, target, target_bank`).
 
-1. ~~Seed bank 15 with the 95 targets and re-inventory~~ — done: **+52
-   functions** (444 → 496).
-2. Decompile the 95 entry points and name the API (the storage and DSP ones
-   first).
-3. Apply the same procedure to RP1000, whose thunk table should map to its own
-   service bank.
-4. Integrate the target list into the per-image sweep, so the service bank is
-   seeded automatically.
+## 8. Next
+
+1. Name the seven `E000` writers; are they one command register with different
+   payloads, or seven distinct commands?
+2. Follow `0xD6B4` into `D1B6/DFEF/CBC4/C953` — the only API entry that writes
+   `E200/E400/E600` and does not return.
+3. Build the per-bank-calibrated RP1000 map and compare the 95 API entries
+   function-by-function, not address-by-address.

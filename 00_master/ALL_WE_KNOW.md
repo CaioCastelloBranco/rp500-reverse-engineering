@@ -404,11 +404,14 @@ feature, not a reference implementation you can rely on.
     instruction addresses quoted in this document's earlier sections are 8 bytes
     low; encoded CPU values (bases, cells) are unaffected. Proof:
     `check_gsp_layout.py`.
-17. **The platform has a 95-entry far-call API.** Every bank carries 95 thunks
-    (`MOV DPTR,#target ; LJMP 0x0399`); the trampoline returns via the caller's
-    bank stub and runs the target in **bank 15**, the service bank. 52 of the 95
-    targets were missing from the bank-15 map; seeding them recovers them.
-    RP1000 has the identical structure. (`rp500_far_call_api.md`)
+17. **The platform has a 16-dispatcher far-call surface; bank 15 is the service
+    bank.** Bank 0 holds 16 dispatchers at `0x027C + 0x13·k` (`k=0..15`), each
+    ending `LJMP 0x0200+8k`, where that stub is `MOV P1,#F0h|k ; RET`. Every bank
+    carries 508 thunks (`MOV DPTR,#target ; LJMP <dispatcher>`), 8,128 in total
+    across 13 target banks. The **95** targets reached through `0x0399` (stub
+    `0x0278`, `MOV P1,#FFh`) run in **bank 15** and are the service-bank API; 52
+    were missing from the bank-15 map, and seeding them recovers them.
+    (`rp500_far_call_api.md`, `far_call_targets.py`)
 18. **The GSP's cab lists are three pointer tables**: 44 internal names (bank 11
     `0xEC25`), 22 factory display names (bank 5 `0x6FED`), and 32 display entries
     (bank 5 `0x7021`) with `USER 1..10` prepended. Ten user slots share one index

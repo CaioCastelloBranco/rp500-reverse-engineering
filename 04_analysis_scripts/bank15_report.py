@@ -91,6 +91,15 @@ def analyse(funcs):
                     dptr += 1 if mn == "INC" else -1
             elif mn == "MOV" and ops.strip().startswith("DPTR"):
                 dptr = None
+                dptr_at = None
+            elif mn == "MOV" and (ops.strip().startswith("DPL")
+                                  or ops.strip().startswith("DPH")):
+                # MOV DPL/DPH,... rebuilds the pointer from a register or the
+                # accumulator.  The old constant is dead from here on; without
+                # this the next MOVX is attributed to the last constant DPTR
+                # (the stale-DPTR artefact).
+                dptr = None
+                dptr_at = None
             elif mn == "MOV" and ops.startswith("A") and "#0x" in ops:
                 try:
                     last_a = int(ops.split("#0x", 1)[1].split()[0].rstrip(","), 16)

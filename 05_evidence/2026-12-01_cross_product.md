@@ -66,7 +66,7 @@ differs.
 
 | Product | Block entries | Logical functions | Clean | Named |
 |---|---:|---:|---:|---:|
-| RP500 v2.0 | 14,902 | **9,835** | 8,124 | 1,118 |
+| RP500 v2.0 | 14,903 | **9,836** | 8,124 | 1,118 |
 | RP1000 v1.2 | 14,966 | **10,053** | 8,118 | 1,005 |
 | RP355 v1.4 | 11,621 | **7,736** | 6,344 | 726 |
 | GSP1101 C63 | 15,855 | **10,804** | 8,848 | 1,145 |
@@ -153,7 +153,7 @@ images, so the split is per bank, not scattered:
 | **13** | 1,370 | 35,487 | 216 | 6,366 | **17.9 %** |
 | 14 | 385 | 16,282 | 2 | 42 | 0.3 % |
 | 15 | 496 | 39,226 | 0 | 0 | 0.0 % |
-| **Total** | **14,902** | **393,737** | **2,653** | **82,953** | **21.1 %** |
+| **Total** | **14,903** | **393,737** | **2,653** | **82,953** | **21.1 %** |
 
 **Banks 8–13 are the platform.** Banks 0–7 and 14–15 are product-specific
 (UI, presets, and the DSP driver banks), which matches what Phase 2 found:

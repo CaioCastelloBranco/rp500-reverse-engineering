@@ -92,8 +92,8 @@ Project root also contains `verify_all.py` — the self-contained checker that v
 | `04_analysis_scripts/ghidra_scripts/DecompileAt.java` | decompile the function containing given addresses (A/B comparisons) |
 | `04_analysis_scripts/ghidra_env.py` | resolves the Ghidra launcher (`GHIDRA_HOME`) and reports its version |
 | `04_analysis_scripts/resolve_icall.py` | resolves Keil `?C?ICALL2` sites by emulating the DPTR table chain |
-| `04_analysis_scripts/merge_fragments.py` | merges fall-through blocks into logical functions (14,902 → 9,835) |
-| `04_analysis_scripts/far_call_targets.py` | enumerates the 95-entry far-call API and classifies targets |
+| `04_analysis_scripts/merge_fragments.py` | merges fall-through blocks into logical functions (14,903 → 9,836) |
+| `04_analysis_scripts/far_call_targets.py` | enumerates the far-call surface (16 dispatchers, 508 thunks/bank; 95 target bank 15) and classifies targets |
 | `04_analysis_scripts/gsp_cab_tables.py` | extracts the GSP cabinet label tables (44 / 22 / 32 entries) |
 | `04_analysis_scripts/gsp_params.py` | extracts the GSP parameter-name table (158 names) |
 | `04_analysis_scripts/bank_extract.py` | normalises the three image layouts to flat bank bodies |

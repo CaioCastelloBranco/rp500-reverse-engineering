@@ -1,0 +1,690 @@
+# Ghidra 12.2 decompilation, bank 15, language 8051:BE:16:default
+# project Bank15DspApi (%TEMP%\\opencode\\agent_dspapi_proj), seeds = the 12 parent addresses
+# verbatim DecompileAt.java output, one section per entry; edits: none
+
+===== B0B2 =====
+byte FUN_CODE_b0b2(void)
+
+{
+  bool bVar1;
+  byte bVar2;
+  byte bVar3;
+  undefined1 *puVar4;
+  byte *pbVar5;
+  char *pcVar6;
+  
+  if (*(char *)CONCAT11(DAT_INTMEM_31 - (((0xcc < DAT_INTMEM_32) << 7) >> 7),DAT_INTMEM_32 + 0x33)
+      == '\0') {
+    bVar3 = 0;
+  }
+  else {
+    *(undefined1 *)
+     CONCAT11(DAT_INTMEM_31 - (((0xcc < DAT_INTMEM_32) << 7) >> 7),DAT_INTMEM_32 + 0x33) = 0;
+    puVar4 = (undefined1 *)
+             CONCAT11(DAT_INTMEM_31 - (((0xd0 < DAT_INTMEM_32) << 7) >> 7),DAT_INTMEM_32 + 0x2f);
+    FUN_CODE_14b8(*puVar4,CONCAT11(DAT_INTMEM_31 - (((0xb0 < DAT_INTMEM_32) << 7) >> 7),
+                                   DAT_INTMEM_32 + 0x4f),puVar4[1]);
+    pbVar5 = (byte *)CONCAT11(DAT_INTMEM_31 - (((0xb0 < DAT_INTMEM_32) << 7) >> 7),
+                              DAT_INTMEM_32 + 0x4f);
+    if (2U - (((pbVar5[1] < 0x80) << 7) >> 7) <= *pbVar5) {
+      FUN_CODE_14b8(0xfd,CONCAT11(DAT_INTMEM_31 - (((0xb0 < DAT_INTMEM_32) << 7) >> 7),
+                                  DAT_INTMEM_32 + 0x4f),0x80);
+    }
+    FUN_CODE_14b8(0,CONCAT11(DAT_INTMEM_31 - (((0xb2 < DAT_INTMEM_32) << 7) >> 7),
+                             DAT_INTMEM_32 + 0x4d),1);
+    pcVar6 = (char *)CONCAT11(DAT_INTMEM_31 - (((0xb2 < DAT_INTMEM_32) << 7) >> 7),
+                              DAT_INTMEM_32 + 0x4d);
+    if (pcVar6[1] == '\0' && *pcVar6 == '\0') {
+      pcVar6 = (char *)CONCAT11(DAT_INTMEM_31 - (((0xa6 < DAT_INTMEM_32) << 7) >> 7),
+                                DAT_INTMEM_32 + 0x59);
+      *pcVar6 = *pcVar6 + '\x01';
+    }
+    bVar3 = DAT_INTMEM_32 ^ 0xa9;
+    if (bVar3 == 0) {
+      bVar3 = DAT_INTMEM_31 ^ 0xf4;
+    }
+    if (bVar3 == 0) {
+      if (*(char *)CONCAT11(DAT_INTMEM_31 - (((0xd5 < DAT_INTMEM_32) << 7) >> 7),
+                            DAT_INTMEM_32 + 0x2a) == '\0') {
+        bVar3 = 0;
+      }
+      else {
+        bVar3 = *(byte *)CONCAT11(DAT_INTMEM_31 - (((0xfa < DAT_INTMEM_32) << 7) >> 7),
+                                  DAT_INTMEM_32 + 5);
+        if ((bVar3 == 0) &&
+           (bVar3 = *(byte *)CONCAT11(DAT_INTMEM_31,DAT_INTMEM_32), (bVar3 >> 1 & 1) != 1)) {
+          pcVar6 = (char *)CONCAT11(DAT_INTMEM_31 - (((0xac < DAT_INTMEM_32) << 7) >> 7),
+                                    DAT_INTMEM_32 + 0x53);
+          DAT_EXTMEM_fe8f = *pcVar6;
+          DAT_EXTMEM_fe90 = pcVar6[1];
+          pbVar5 = (byte *)CONCAT11(DAT_INTMEM_31 - (((0xb0 < DAT_INTMEM_32) << 7) >> 7),
+                                    DAT_INTMEM_32 + 0x4f);
+          bVar3 = *pbVar5;
+          bVar2 = pbVar5[1];
+          if ((byte)(DAT_EXTMEM_fe8f - (((bVar2 < DAT_EXTMEM_fe90 + 1) << 7) >> 7)) <= bVar3) {
+            bVar1 = 0x7f < DAT_EXTMEM_fe90;
+            DAT_EXTMEM_fe90 = DAT_EXTMEM_fe90 + 0x80;
+            DAT_EXTMEM_fe8f = DAT_EXTMEM_fe8f + ('\x02' - ((bVar1 << 7) >> 7));
+          }
+          bVar1 = DAT_EXTMEM_fe90 < bVar2;
+          DAT_EXTMEM_fe90 = DAT_EXTMEM_fe90 - bVar2;
+          DAT_EXTMEM_fe8f = DAT_EXTMEM_fe8f - (bVar3 - ((bVar1 << 7) >> 7));
+          bVar2 = DAT_EXTMEM_fe8f - (((0x30 < DAT_EXTMEM_fe90 + 1) << 7) >> 7);
+          bVar3 = 2 - bVar2;
+          if (bVar2 < 3) {
+            ES = 0;
+            DAT_EXTMEM_e000 = DAT_EXTMEM_fdfc & 0xbf;
+            bVar3 = 0;
+            DAT_EXTMEM_f4d3 = 0;
+            ES = 1;
+            DAT_EXTMEM_fdfc = DAT_EXTMEM_e000;
+          }
+        }
+      }
+    }
+  }
+  return bVar3;
+}
+
+===== B466 =====
+char FUN_CODE_b466(void)
+
+{
+  bool bVar1;
+  byte bVar2;
+  byte bVar3;
+  char cVar4;
+  undefined1 *puVar5;
+  char *pcVar6;
+  byte *pbVar7;
+  
+  puVar5 = (undefined1 *)
+           CONCAT11(DAT_INTMEM_31 - (((0xd3 < DAT_INTMEM_32) << 7) >> 7),DAT_INTMEM_32 + 0x2c);
+  pcVar6 = (char *)CONCAT11(DAT_INTMEM_31 - (((0xce < DAT_INTMEM_32) << 7) >> 7),
+                            DAT_INTMEM_32 + 0x31);
+  cVar4 = *pcVar6;
+  if ((pcVar6[1] == BANK0_R7) && (cVar4 == BANK0_R6)) {
+    return cVar4;
+  }
+  bVar3 = 1;
+  cVar4 = FUN_CODE_14ce(0,CONCAT11(DAT_INTMEM_31 - (((0xce < DAT_INTMEM_32) << 7) >> 7),
+                                   DAT_INTMEM_32 + 0x31),*puVar5,puVar5[1]);
+  DAT_EXTMEM_f1a4 = *(char *)CONCAT11((cVar4 - (((0x53 < bVar3) << 7) >> 7)) + -0xf,bVar3 + 0xac);
+  pbVar7 = (byte *)CONCAT11(DAT_INTMEM_31 - (((0xce < DAT_INTMEM_32) << 7) >> 7),
+                            DAT_INTMEM_32 + 0x31);
+  if (2U - (((pbVar7[1] < 0x80) << 7) >> 7) <= *pbVar7) {
+    FUN_CODE_14b8(0xfd,CONCAT11(DAT_INTMEM_31 - (((0xce < DAT_INTMEM_32) << 7) >> 7),
+                                DAT_INTMEM_32 + 0x31),0x80);
+  }
+  bVar3 = DAT_INTMEM_32 ^ 0xa9;
+  if (bVar3 == 0) {
+    bVar3 = DAT_INTMEM_31 ^ 0xf4;
+  }
+  if ((((bVar3 == 0) &&
+       (*(char *)CONCAT11(DAT_INTMEM_31 - (((0xd5 < DAT_INTMEM_32) << 7) >> 7),DAT_INTMEM_32 + 0x2a)
+        != '\0')) &&
+      (*(char *)CONCAT11(DAT_INTMEM_31 - (((0xfa < DAT_INTMEM_32) << 7) >> 7),DAT_INTMEM_32 + 5) ==
+       '\0')) && ((*(byte *)CONCAT11(DAT_INTMEM_31,DAT_INTMEM_32) >> 1 & 1) != 1)) {
+    pcVar6 = (char *)CONCAT11(DAT_INTMEM_31 - (((0xac < DAT_INTMEM_32) << 7) >> 7),
+                              DAT_INTMEM_32 + 0x53);
+    DAT_EXTMEM_fe8f = *pcVar6;
+    DAT_EXTMEM_fe90 = pcVar6[1];
+    pbVar7 = (byte *)CONCAT11(DAT_INTMEM_31 - (((0xb0 < DAT_INTMEM_32) << 7) >> 7),
+                              DAT_INTMEM_32 + 0x4f);
+    bVar3 = *pbVar7;
+    bVar2 = pbVar7[1];
+    if ((byte)(DAT_EXTMEM_fe8f - (((bVar2 < DAT_EXTMEM_fe90 + 1) << 7) >> 7)) <= bVar3) {
+      bVar1 = 0x7f < DAT_EXTMEM_fe90;
+      DAT_EXTMEM_fe90 = DAT_EXTMEM_fe90 + 0x80;
+      DAT_EXTMEM_fe8f = DAT_EXTMEM_fe8f + ('\x02' - ((bVar1 << 7) >> 7));
+    }
+    bVar1 = DAT_EXTMEM_fe90 < bVar2;
+    DAT_EXTMEM_fe90 = DAT_EXTMEM_fe90 - bVar2;
+    DAT_EXTMEM_fe8f = DAT_EXTMEM_fe8f - (bVar3 - ((bVar1 << 7) >> 7));
+    if ((byte)(DAT_EXTMEM_fe8f - (((0x30 < DAT_EXTMEM_fe90 + 1) << 7) >> 7)) < 3) {
+      ES = 0;
+      DAT_EXTMEM_e000 = DAT_EXTMEM_fdfc & 0xbf;
+      DAT_EXTMEM_f4d3 = 0;
+      ES = 1;
+      DAT_EXTMEM_fdfc = DAT_EXTMEM_e000;
+    }
+  }
+  return DAT_EXTMEM_f1a4;
+}
+
+===== B6A9 =====
+void FUN_CODE_b6a9(void)
+
+{
+  byte bVar1;
+  byte bVar2;
+  char cVar3;
+  char *pcVar4;
+  
+  DAT_INTMEM_38 = (char *)((char)DAT_INTMEM_38 + -1);
+  *DAT_INTMEM_38 = BANK0_R7;
+  DAT_EXTMEM_fe40 = 0;
+  DAT_EXTMEM_fe41 = 0;
+  pcVar4 = (char *)CONCAT11(-2 - (((0xb2U < (byte)(*DAT_INTMEM_38 * '\x05')) << 7) >> 7),
+                            *DAT_INTMEM_38 * '\x05' + 0x4d);
+  DAT_EXTMEM_fe43 = *pcVar4;
+  bVar2 = pcVar4[1];
+  DAT_EXTMEM_fe44 = bVar2;
+  FUN_CODE_1712(DAT_INTMEM_38 + '\x01');
+  FUN_CODE_16b8(0x18);
+  bVar1 = DAT_EXTMEM_fe44;
+  cVar3 = DAT_EXTMEM_fe43;
+  *(byte *)CONCAT11(DAT_EXTMEM_fe43 - (((0xb3 < DAT_EXTMEM_fe44) << 7) >> 7),DAT_EXTMEM_fe44 + 0x4c)
+       = bVar2;
+  FUN_CODE_1712(DAT_INTMEM_38 + '\x01');
+  FUN_CODE_16b8(0x10);
+  *(byte *)CONCAT11(cVar3 - (((0xb2 < bVar1) << 7) >> 7),bVar1 + 0x4d) = bVar2;
+  FUN_CODE_1712(DAT_INTMEM_38 + '\x01');
+  FUN_CODE_16b8(8);
+  bVar1 = DAT_EXTMEM_fe44;
+  cVar3 = DAT_EXTMEM_fe43;
+  *(byte *)CONCAT11(DAT_EXTMEM_fe43 - (((0xb1 < DAT_EXTMEM_fe44) << 7) >> 7),DAT_EXTMEM_fe44 + 0x4e)
+       = bVar2;
+  FUN_CODE_1712(DAT_INTMEM_38 + '\x01');
+  *(byte *)CONCAT11(cVar3 - (((0xb0 < bVar1) << 7) >> 7),bVar1 + 0x4f) = bVar2;
+  cVar3 = ET0;
+  if (cVar3 == '\0') {
+    cVar3 = DAT_EXTMEM_fe43 - (((0xaf < DAT_EXTMEM_fe44) << 7) >> 7);
+    DAT_EXTMEM_fe42 = *(byte *)CONCAT11(cVar3,DAT_EXTMEM_fe44 + 0x50) ^ 0x80;
+    *(byte *)CONCAT11(cVar3,DAT_EXTMEM_fe44 + 0x50) = DAT_EXTMEM_fe42;
+  }
+  else {
+    ET0 = 0;
+    cVar3 = DAT_EXTMEM_fe43 - (((0xaf < DAT_EXTMEM_fe44) << 7) >> 7);
+    DAT_EXTMEM_fe42 = *(byte *)CONCAT11(cVar3,DAT_EXTMEM_fe44 + 0x50) ^ 0x80;
+    *(byte *)CONCAT11(cVar3,DAT_EXTMEM_fe44 + 0x50) = DAT_EXTMEM_fe42;
+    ET0 = 1;
+  }
+  DAT_EXTMEM_fe42 = DAT_EXTMEM_fe42 & 0x80;
+  do {
+    if (DAT_EXTMEM_fe42 ==
+        (*(byte *)CONCAT11(DAT_EXTMEM_fe43 - (((0xa8 < DAT_EXTMEM_fe44) << 7) >> 7),
+                           DAT_EXTMEM_fe44 + 0x57) & 0x80)) break;
+    DAT_EXTMEM_fe41 = DAT_EXTMEM_fe41 + 1;
+    if (DAT_EXTMEM_fe41 == 0) {
+      DAT_EXTMEM_fe40 = DAT_EXTMEM_fe40 + 1;
+    }
+  } while ((DAT_EXTMEM_fe40 < (byte)-(((DAT_EXTMEM_fe41 < 0xc9) << 7) >> 7)) << 7 < '\0');
+  DAT_INTMEM_38 = DAT_INTMEM_38 + '\x05';
+  return;
+}
+
+===== B8E8 =====
+void FUN_CODE_b8e8(void)
+
+{
+  byte bVar1;
+  byte *pbVar2;
+  char *pcVar3;
+  
+  DAT_INTMEM_38 = (byte *)((char)DAT_INTMEM_38 + -1);
+  *DAT_INTMEM_38 = BANK0_R7;
+  while (*(char *)CONCAT11(DAT_INTMEM_31 - (((0xd9 < DAT_INTMEM_32) << 7) >> 7),DAT_INTMEM_32 + 0x26
+                          ) == '\x1f') {
+    if (*(char *)CONCAT11(DAT_INTMEM_31 - (((0xfb < DAT_INTMEM_32) << 7) >> 7),DAT_INTMEM_32 + 4) !=
+        '\0') {
+      if ((DAT_INTMEM_32 == 0xa9) && (DAT_INTMEM_31 == -0xc)) {
+        if (-1 < DAT_EXTMEM_e800) {
+          TI = 1;
+        }
+      }
+      else {
+        FIFLG_1 = 1;
+      }
+    }
+  }
+  EA = 0;
+  pbVar2 = (byte *)CONCAT11(DAT_INTMEM_31 - (((0xd6 < DAT_INTMEM_32) << 7) >> 7),
+                            DAT_INTMEM_32 + 0x29);
+  *pbVar2 = *pbVar2 ^ *DAT_INTMEM_38;
+  pbVar2 = (byte *)CONCAT11(DAT_INTMEM_31 - (((0xd8 < DAT_INTMEM_32) << 7) >> 7),
+                            DAT_INTMEM_32 + 0x27);
+  bVar1 = *pbVar2;
+  *pbVar2 = bVar1 + 1;
+  *(byte *)CONCAT11((DAT_INTMEM_31 - (((0xf9 < DAT_INTMEM_32) << 7) >> 7)) -
+                    ((CARRY1(DAT_INTMEM_32 + 6,bVar1) << 7) >> 7),DAT_INTMEM_32 + 6 + bVar1) =
+       *DAT_INTMEM_38;
+  pbVar2 = (byte *)CONCAT11(DAT_INTMEM_31 - (((0xd8 < DAT_INTMEM_32) << 7) >> 7),
+                            DAT_INTMEM_32 + 0x27);
+  *pbVar2 = *pbVar2 & 0x1f;
+  pcVar3 = (char *)CONCAT11(DAT_INTMEM_31 - (((0xd9 < DAT_INTMEM_32) << 7) >> 7),
+                            DAT_INTMEM_32 + 0x26);
+  *pcVar3 = *pcVar3 + '\x01';
+  if (*(char *)CONCAT11(DAT_INTMEM_31 - (((0xfb < DAT_INTMEM_32) << 7) >> 7),DAT_INTMEM_32 + 4) !=
+      '\0') {
+    if ((DAT_INTMEM_32 == 0xa9) && (DAT_INTMEM_31 == -0xc)) {
+      if (-1 < DAT_EXTMEM_e800) {
+        TI = 1;
+      }
+    }
+    else {
+      FIFLG_1 = 1;
+    }
+  }
+  EA = 1;
+  DAT_INTMEM_38 = DAT_INTMEM_38 + '\x01';
+  return;
+}
+
+===== B9B2 =====
+void FUN_CODE_b9b2(void)
+
+{
+  byte bVar1;
+  char cVar2;
+  byte bVar3;
+  undefined1 uVar4;
+  byte bVar5;
+  
+  cVar2 = (char)DAT_INTMEM_38;
+  DAT_INTMEM_38 = (byte *)((char)DAT_INTMEM_38 + -2);
+  *DAT_INTMEM_38 = BANK0_R6;
+  *(undefined1 *)(cVar2 + -1) = BANK0_R7;
+  if ((*DAT_INTMEM_38 ^ 0x80) < 0x80U - (((DAT_INTMEM_38['\x01'] == 0) << 7) >> 7)) {
+    DAT_INTMEM_38 = DAT_INTMEM_38 + -4;
+    FUN_CODE_1783(DAT_INTMEM_38);
+    nop();
+    nop();
+    nop();
+    nop();
+  }
+  else {
+    bVar3 = *DAT_INTMEM_38;
+    if (0x80U - (((DAT_INTMEM_38['\x01'] < 0x21) << 7) >> 7) <= (bVar3 ^ 0x80)) {
+      if ((*DAT_INTMEM_38 ^ 0x80) < 0x80U - (((DAT_INTMEM_38['\x01'] < 0x41) << 7) >> 7)) {
+        DAT_INTMEM_38 = DAT_INTMEM_38 + -4;
+        uVar4 = FUN_CODE_1783(DAT_INTMEM_38);
+        FUN_CODE_9f0b(uVar4);
+        bVar3 = *DAT_INTMEM_38;
+        cVar2 = '\x02';
+        bVar5 = DAT_INTMEM_38['\x01'];
+        do {
+          bVar1 = bVar5 * '\x02';
+          bVar3 = bVar3 << 1 | bVar5 >> 7;
+          cVar2 = cVar2 + -1;
+          bVar5 = bVar1;
+        } while (cVar2 != '\0');
+        FUN_CODE_171e((bVar3 - (((bVar1 != 0) << 7) >> 7)) + 'P',bVar1 - 1);
+        DAT_INTMEM_38 = DAT_INTMEM_38 + -4;
+        FUN_CODE_176b(DAT_INTMEM_38);
+      }
+      else {
+        DAT_INTMEM_38 = DAT_INTMEM_38 + -4;
+        uVar4 = FUN_CODE_1783(DAT_INTMEM_38);
+        FUN_CODE_9f0b(uVar4);
+        DAT_INTMEM_38 = DAT_INTMEM_38 + -4;
+        FUN_CODE_1783(DAT_INTMEM_38);
+      }
+      goto LAB_CODE_ba86;
+    }
+    cVar2 = '\x02';
+    bVar5 = DAT_INTMEM_38['\x01'];
+    do {
+      bVar1 = bVar5 * '\x02';
+      bVar3 = bVar3 << 1 | bVar5 >> 7;
+      cVar2 = cVar2 + -1;
+      bVar5 = bVar1;
+    } while (cVar2 != '\0');
+    FUN_CODE_171e((bVar3 - (((0x80 < bVar1) << 7) >> 7)) + 'Q',bVar1 + 0x7f);
+    DAT_INTMEM_38 = DAT_INTMEM_38 + -4;
+    FUN_CODE_176b(DAT_INTMEM_38);
+  }
+  FUN_CODE_9f0b();
+  DAT_INTMEM_38 = DAT_INTMEM_38 + -4;
+  FUN_CODE_1783(DAT_INTMEM_38);
+  nop();
+  nop();
+  nop();
+  nop();
+LAB_CODE_ba86:
+  FUN_CODE_9f0d(0x21);
+  FUN_CODE_9d44(0);
+  DAT_INTMEM_38 = DAT_INTMEM_38 + '\x02';
+  return;
+}
+
+===== BA95 =====
+char FUN_CODE_ba95(void)
+
+{
+  byte bVar1;
+  undefined1 uVar2;
+  byte bVar3;
+  char cVar4;
+  undefined2 uVar5;
+  
+  DAT_INTMEM_38 = (byte *)((char)DAT_INTMEM_38 + -1);
+  *DAT_INTMEM_38 = BANK0_R7;
+  BANK3_R5 = 0;
+  BANK3_R6 = 0;
+  bVar3 = *DAT_INTMEM_38 | 0xe0;
+  cVar4 = bVar3 + 0x10;
+  if ((bVar3 < 0xf0) << 7 < '\0') {
+    bVar1 = DAT_SFR_8e;
+    DAT_SFR_8e = bVar1 & 0xf8 | 2;
+    if ((bVar3 ^ 0xe0) == 0) {
+      BANK3_R5 = 0x20;
+      BANK3_R6 = bVar3 ^ 0xe0;
+      FUN_CODE_188a(CONCAT11(DAT_EXTMEM_fdf5,DAT_EXTMEM_fdf6),0x20,0,0xe0);
+      FUN_CODE_188a(CONCAT11(DAT_EXTMEM_fdf5,DAT_EXTMEM_fdf6),0x40,0,0xe0);
+      FUN_CODE_188a(CONCAT11(DAT_EXTMEM_fdf5,DAT_EXTMEM_fdf6),0x60,0,0xe0);
+      FUN_CODE_188a(CONCAT11(DAT_EXTMEM_fdf5,DAT_EXTMEM_fdf6),0x80,0,0xe0);
+      FUN_CODE_188a(CONCAT11(DAT_EXTMEM_fdf5,DAT_EXTMEM_fdf6),0xa0,0,0xe0);
+      FUN_CODE_188a(CONCAT11(DAT_EXTMEM_fdf5,DAT_EXTMEM_fdf6),0xc0,0,0xe0);
+      uVar5 = CONCAT11(DAT_EXTMEM_fdf5,DAT_EXTMEM_fdf6);
+      uVar2 = 0xe0;
+      bVar3 = 0xe0;
+    }
+    else {
+      bVar3 = *DAT_INTMEM_38 | 0xe0;
+      uVar5 = CONCAT11(DAT_EXTMEM_fdf5,DAT_EXTMEM_fdf6);
+      uVar2 = 0;
+    }
+    cVar4 = FUN_CODE_188a(uVar5,uVar2,0,bVar3);
+    bVar3 = DAT_SFR_8e;
+    DAT_SFR_8e = bVar3 & 0xf8;
+  }
+  DAT_INTMEM_38 = DAT_INTMEM_38 + '\x01';
+  return cVar4;
+}
+
+===== BC52 =====
+void FUN_CODE_bc52(void)
+
+{
+  byte bVar1;
+  char *pcVar2;
+  byte *pbVar3;
+  
+  DAT_INTMEM_38 = (char *)((char)DAT_INTMEM_38 + -1);
+  *DAT_INTMEM_38 = BANK0_R5;
+  DAT_INTMEM_38 = DAT_INTMEM_38 + -1;
+  *DAT_INTMEM_38 = BANK0_R7;
+  if ((*(byte *)CONCAT11(DAT_INTMEM_31,DAT_INTMEM_32) >> 5 & 1) == 1) {
+    bVar1 = *(byte *)CONCAT11(DAT_INTMEM_31 - (((0xba < DAT_INTMEM_32) << 7) >> 7),
+                              DAT_INTMEM_32 + 0x45);
+    *(char *)CONCAT11((DAT_INTMEM_31 - (((0xc2 < DAT_INTMEM_32) << 7) >> 7)) -
+                      ((CARRY1(DAT_INTMEM_32 + 0x3d,bVar1) << 7) >> 7),DAT_INTMEM_32 + 0x3d + bVar1)
+         = DAT_INTMEM_38['\x01'];
+    bVar1 = *(byte *)CONCAT11(DAT_INTMEM_31 - (((0xba < DAT_INTMEM_32) << 7) >> 7),
+                              DAT_INTMEM_32 + 0x45);
+    *(char *)CONCAT11((DAT_INTMEM_31 - (((0xbe < DAT_INTMEM_32) << 7) >> 7)) -
+                      ((CARRY1(DAT_INTMEM_32 + 0x41,bVar1) << 7) >> 7),DAT_INTMEM_32 + 0x41 + bVar1)
+         = *DAT_INTMEM_38;
+    pcVar2 = (char *)CONCAT11(DAT_INTMEM_31 - (((0xba < DAT_INTMEM_32) << 7) >> 7),
+                              DAT_INTMEM_32 + 0x45);
+    *pcVar2 = *pcVar2 + '\x01';
+    pbVar3 = (byte *)CONCAT11(DAT_INTMEM_31 - (((0xba < DAT_INTMEM_32) << 7) >> 7),
+                              DAT_INTMEM_32 + 0x45);
+    *pbVar3 = *pbVar3 & 3;
+    if ((*(char *)CONCAT11(DAT_INTMEM_31 - (((0xb9 < DAT_INTMEM_32) << 7) >> 7),DAT_INTMEM_32 + 0x46
+                          ) == BANK0_R7) &&
+       (*(char *)CONCAT11(DAT_INTMEM_31 - (((0xfa < DAT_INTMEM_32) << 7) >> 7),DAT_INTMEM_32 + 5) ==
+        '\0')) {
+      *(undefined1 *)
+       CONCAT11(DAT_INTMEM_31 - (((0xfa < DAT_INTMEM_32) << 7) >> 7),DAT_INTMEM_32 + 5) = 2;
+    }
+  }
+  DAT_INTMEM_38 = DAT_INTMEM_38 + '\x02';
+  return;
+}
+
+===== BD16 =====
+void FUN_CODE_bd16(byte param_1)
+
+{
+  undefined1 uVar1;
+  undefined1 *puVar2;
+  char *pcVar3;
+  byte bVar4;
+  char cVar5;
+  char cVar6;
+  
+  cVar6 = (char)DAT_INTMEM_38;
+  DAT_INTMEM_38 = (undefined1 *)((char)DAT_INTMEM_38 + -3);
+  *DAT_INTMEM_38 = BANK0_R3;
+  *(char *)(cVar6 + -2) = BANK0_R2;
+  *(undefined1 *)(cVar6 + -1) = BANK0_R1;
+  puVar2 = DAT_INTMEM_38;
+  DAT_INTMEM_38 = DAT_INTMEM_38 + -3;
+  *DAT_INTMEM_38 = 0;
+  puVar2[-2] = (undefined1 *)0xfc < puVar2 + '\x03';
+  puVar2[-1] = BANK0_R1;
+  bVar4 = param_1 ^ 1;
+  if ((bVar4 == 0) && (bVar4 = DAT_INTMEM_38['\b'] ^ 0x8d, bVar4 == 0)) {
+    bVar4 = DAT_INTMEM_38['\a'] ^ 0xfd;
+  }
+  if (bVar4 != 0) {
+    DAT_INTMEM_38 = DAT_INTMEM_38 + -1;
+    uVar1 = SP;
+    *DAT_INTMEM_38 = uVar1;
+    BANK0_R3 = DAT_INTMEM_38['\a'];
+    FUN_CODE_25de(DAT_INTMEM_38['\t'],DAT_INTMEM_38['\b'],0xfd,0x8d);
+  }
+  BANK0_R3 = *DAT_INTMEM_38;
+  uVar1 = SP;
+  FUN_CODE_5508(DAT_INTMEM_38['\x02'],DAT_INTMEM_38['\x01'],uVar1);
+  BANK0_R3 = DAT_INTMEM_38['\x03'];
+  param_1 = param_1 ^ 1;
+  if ((param_1 == 0) && (param_1 = DAT_INTMEM_38['\x05'] ^ 0x7c, param_1 == 0)) {
+    param_1 = DAT_INTMEM_38['\x04'] ^ 0xfd;
+  }
+  if (param_1 != 0) {
+    DAT_EXTMEM_fd7a = 0;
+    DAT_EXTMEM_fd7b = 0;
+    do {
+      bVar4 = 1;
+      cVar5 = FUN_CODE_14ce(0,0xfd7a);
+      puVar2 = DAT_INTMEM_38;
+      BANK0_R3 = DAT_INTMEM_38['\x03'];
+      pcVar3 = DAT_INTMEM_38 + '\x05';
+      *pcVar3 = *pcVar3 + '\x01';
+      cVar6 = *pcVar3;
+      pcVar3 = puVar2 + '\x04';
+      BANK0_R2 = *pcVar3;
+      if (cVar6 == '\0') {
+        *pcVar3 = *pcVar3 + '\x01';
+      }
+      cVar6 = FUN_CODE_1409(*(undefined1 *)
+                             CONCAT11((cVar5 - (((0x83 < bVar4) << 7) >> 7)) + -3,bVar4 + 0x7c),
+                            cVar6 + -1);
+    } while (cVar6 != '\0');
+  }
+  DAT_INTMEM_38 = DAT_INTMEM_38 + '\t';
+  return;
+}
+
+===== BF75 =====
+void FUN_CODE_bf75(void)
+
+{
+  char *pcVar1;
+  char cVar2;
+  char cVar3;
+  
+  cVar2 = (char)DAT_INTMEM_38;
+  DAT_INTMEM_38 = (char *)((char)DAT_INTMEM_38 + -2);
+  *DAT_INTMEM_38 = BANK0_R6;
+  *(char *)(cVar2 + -1) = BANK0_R7;
+  pcVar1 = DAT_INTMEM_38;
+  DAT_INTMEM_38 = DAT_INTMEM_38 + -1;
+  cVar2 = *pcVar1;
+  cVar3 = pcVar1['\x01'];
+  FUN_CODE_051b();
+  DAT_EXTMEM_fd69 = cVar2;
+  DAT_EXTMEM_fd6a = cVar3;
+  FUN_CODE_0515();
+  cVar2 = DAT_EXTMEM_fd69;
+  cVar3 = DAT_EXTMEM_fd6a;
+  FUN_CODE_0b7b();
+  DAT_EXTMEM_fd72 = cVar2;
+  DAT_EXTMEM_fd73 = cVar3;
+  FUN_CODE_04d9();
+  pcVar1 = DAT_INTMEM_38;
+  DAT_INTMEM_38 = DAT_INTMEM_38 + -2;
+  *DAT_INTMEM_38 = BANK0_R6;
+  pcVar1[-1] = BANK0_R7;
+  cVar2 = DAT_EXTMEM_fd72;
+  cVar3 = DAT_EXTMEM_fd73;
+  FUN_CODE_0b81(0,0,DAT_INTMEM_38['\x03'],DAT_INTMEM_38['\x04']);
+  DAT_EXTMEM_fd6b = cVar2;
+  DAT_EXTMEM_fd6c = cVar3;
+  FUN_CODE_0b5d(cVar2,cVar3,DAT_EXTMEM_fd72,DAT_EXTMEM_fd73);
+  FUN_CODE_0b57(DAT_INTMEM_38['\x01'],DAT_INTMEM_38['\x02']);
+  *DAT_INTMEM_38 = BANK0_R7;
+  DAT_INTMEM_38 = DAT_INTMEM_38 + -1;
+  *DAT_INTMEM_38 = '\x01';
+  DAT_INTMEM_38 = DAT_INTMEM_38 + -1;
+  *DAT_INTMEM_38 = '\0';
+  FUN_CODE_6a43(0,0,0,DAT_INTMEM_38['\x02']);
+  DAT_INTMEM_38 = DAT_INTMEM_38 + -1;
+  *DAT_INTMEM_38 = '\x05';
+  DAT_INTMEM_38 = DAT_INTMEM_38 + -1;
+  *DAT_INTMEM_38 = '\x05';
+  FUN_CODE_6a43(DAT_EXTMEM_fd6b >> 7,DAT_EXTMEM_fd6b >> 7,DAT_EXTMEM_fd6c);
+  DAT_INTMEM_38 = DAT_INTMEM_38 + '\x03';
+  return;
+}
+
+===== 9D44 =====
+void FUN_CODE_9d44(void)
+
+{
+  char cVar1;
+  byte bVar2;
+  char *pcVar3;
+  
+  DAT_INTMEM_38 = (char *)((char)DAT_INTMEM_38 + -1);
+  *DAT_INTMEM_38 = BANK0_R7;
+  bVar2 = *DAT_INTMEM_38 * '\x05';
+  if (*(char *)CONCAT11(-2 - (((0xaf < bVar2) << 7) >> 7),bVar2 + 0x50) != '\0') {
+    bVar2 = *DAT_INTMEM_38 * '\x05';
+    cVar1 = *(char *)CONCAT11(-2 - (((0xb0 < bVar2) << 7) >> 7),bVar2 + 0x4f);
+    if (cVar1 == '\0') {
+      bVar2 = *DAT_INTMEM_38 * '\x05';
+      if (*(char *)CONCAT11(-2 - (((0xae < bVar2) << 7) >> 7),bVar2 + 0x51) == '\x01') {
+        bVar2 = *DAT_INTMEM_38 * '\x05';
+        pcVar3 = (char *)CONCAT11(-2 - (((0xb2 < bVar2) << 7) >> 7),bVar2 + 0x4d);
+        bVar2 = pcVar3[1];
+        *(undefined1 *)CONCAT11(*pcVar3 - (((0xea < bVar2) << 7) >> 7),bVar2 + 0x15) = 0x11;
+      }
+      else {
+        pcVar3 = (char *)CONCAT11(-2 - (((0xb2U < (byte)(*DAT_INTMEM_38 * '\x05')) << 7) >> 7),
+                                  *DAT_INTMEM_38 * '\x05' + 0x4d);
+        bVar2 = pcVar3[1];
+        *(undefined1 *)CONCAT11(*pcVar3 - (((0xea < bVar2) << 7) >> 7),bVar2 + 0x15) = 1;
+      }
+    }
+    else if (cVar1 == '\x01') {
+      pcVar3 = (char *)CONCAT11(-2 - (((0xb2U < (byte)(*DAT_INTMEM_38 * '\x05')) << 7) >> 7),
+                                *DAT_INTMEM_38 * '\x05' + 0x4d);
+      bVar2 = pcVar3[1];
+      *(undefined1 *)CONCAT11(*pcVar3 - (((0xea < bVar2) << 7) >> 7),bVar2 + 0x15) = 2;
+    }
+    else {
+      bVar2 = *DAT_INTMEM_38 * '\x05';
+      cVar1 = *(char *)CONCAT11(-2 - (((0xb0 < bVar2) << 7) >> 7),bVar2 + 0x4f);
+      if (cVar1 == '\x02') {
+        bVar2 = *DAT_INTMEM_38 * '\x05';
+        pcVar3 = (char *)CONCAT11(-2 - (((0xb2 < bVar2) << 7) >> 7),bVar2 + 0x4d);
+        bVar2 = pcVar3[1];
+        *(undefined1 *)CONCAT11(*pcVar3 - (((0xea < bVar2) << 7) >> 7),bVar2 + 0x15) = 7;
+      }
+      else if (cVar1 == '\x04') {
+        pcVar3 = (char *)CONCAT11(-2 - (((0xb2U < (byte)(*DAT_INTMEM_38 * '\x05')) << 7) >> 7),
+                                  *DAT_INTMEM_38 * '\x05' + 0x4d);
+        bVar2 = pcVar3[1];
+        *(undefined1 *)CONCAT11(*pcVar3 - (((0xea < bVar2) << 7) >> 7),bVar2 + 0x15) = 5;
+      }
+      else {
+        bVar2 = *DAT_INTMEM_38 * '\x05';
+        if (*(char *)CONCAT11(-2 - (((0xb0 < bVar2) << 7) >> 7),bVar2 + 0x4f) == '\x05') {
+          bVar2 = *DAT_INTMEM_38 * '\x05';
+          pcVar3 = (char *)CONCAT11(-2 - (((0xb2 < bVar2) << 7) >> 7),bVar2 + 0x4d);
+          bVar2 = pcVar3[1];
+          *(undefined1 *)CONCAT11(*pcVar3 - (((0xea < bVar2) << 7) >> 7),bVar2 + 0x15) = 6;
+        }
+      }
+    }
+    bVar2 = *DAT_INTMEM_38 * '\x05';
+    if ((*(char *)CONCAT11(-2 - (((0xb0 < bVar2) << 7) >> 7),bVar2 + 0x4f) == '\0') &&
+       (bVar2 = *DAT_INTMEM_38 * '\x05',
+       *(char *)CONCAT11(-2 - (((0xae < bVar2) << 7) >> 7),bVar2 + 0x51) == '\x01')) {
+      do {
+      } while ((DAT_EXTMEM_d05a >> 5 & 1) == 0);
+      do {
+      } while ((DAT_EXTMEM_d05a >> 5 & 1) == 1);
+      do {
+      } while ((DAT_EXTMEM_d05a >> 5 & 1) == 0);
+      do {
+      } while ((DAT_EXTMEM_d05a >> 5 & 1) == 1);
+      pcVar3 = (char *)CONCAT11(-2 - (((0xb2U < (byte)(*DAT_INTMEM_38 * '\x05')) << 7) >> 7),
+                                *DAT_INTMEM_38 * '\x05' + 0x4d);
+      bVar2 = pcVar3[1];
+      *(undefined1 *)CONCAT11(*pcVar3 - (((0xea < bVar2) << 7) >> 7),bVar2 + 0x15) = 1;
+    }
+    bVar2 = *DAT_INTMEM_38 * '\x05';
+    *(undefined1 *)CONCAT11(-2 - (((0xaf < bVar2) << 7) >> 7),bVar2 + 0x50) = 0;
+    bVar2 = *DAT_INTMEM_38 * '\x05';
+    *(undefined1 *)CONCAT11(-2 - (((0xae < bVar2) << 7) >> 7),bVar2 + 0x51) = 0;
+  }
+  DAT_INTMEM_38 = DAT_INTMEM_38 + '\x01';
+  return;
+}
+
+===== D4CD =====
+void FUN_CODE_d4cd(void)
+
+{
+  char cVar1;
+  undefined1 *puVar2;
+  
+  cVar1 = (char)DAT_INTMEM_38;
+  DAT_INTMEM_38 = (undefined1 *)((char)DAT_INTMEM_38 + -2);
+  *DAT_INTMEM_38 = BANK0_R4;
+  *(undefined1 *)(cVar1 + -1) = BANK0_R5;
+  puVar2 = DAT_INTMEM_38;
+  DAT_INTMEM_38 = DAT_INTMEM_38 + -2;
+  *DAT_INTMEM_38 = BANK0_R6;
+  puVar2[-1] = BANK0_R7;
+  if (DAT_INTMEM_38['\x02'] == '\0') {
+    if (DAT_INTMEM_38['\x03'] == '\x01') {
+      DAT_EXTMEM_d02a = 0x18;
+      DAT_EXTMEM_d02c = 0;
+    }
+    else if (DAT_INTMEM_38['\x03'] == '\0') {
+      DAT_EXTMEM_d02a = 0;
+      DAT_EXTMEM_d02c = 0x18;
+    }
+  }
+  DAT_INTMEM_38 = DAT_INTMEM_38 + '\x04';
+  return;
+}
+
+===== D6B4 =====
+void FUN_CODE_d6b4(void)
+
+{
+  DAT_EXTMEM_d01f = 0xa0;
+  DAT_EXTMEM_fdf0 = 1;
+  DAT_EXTMEM_e200 = 0;
+  DAT_EXTMEM_e400 = 0;
+  DAT_EXTMEM_ee00 = 0;
+  DAT_EXTMEM_e600 = 0;
+  DAT_EXTMEM_fdfc = 0xc4;
+  DAT_EXTMEM_e000 = 0xc4;
+  FUN_CODE_d1b6();
+  FUN_CODE_dfef(0);
+  FUN_CODE_cbc4();
+  FUN_CODE_c953();
+  FUN_CODE_0f11();
+  DAT_EXTMEM_fdf0 = 0;
+  do {
+    FUN_CODE_0f17();
+  } while( true );
+}

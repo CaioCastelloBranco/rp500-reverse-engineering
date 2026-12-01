@@ -25,13 +25,13 @@ The descriptor copier `0xB864` is called once, from `0xB7DC` (bank 15).
 
 | Region | Free bytes | Reachability |
 |---|---:|---|
-| bank 15 `0xE095` | **0x1F69 (8,041)** | in the service bank — reachable by the far-call trampoline and by direct `LCALL` |
+| bank 15 `0xE095` | **0x1F69 (8,041)** | in the service bank — reachable through the `0x0399` dispatcher and by direct `LCALL` |
 | bank 15 `0x2A81` | 0x1FF (511) | same |
-| bank 1 `0xA030` | 0x5FD0 (24,528) | **not** reachable by the trampoline (it always selects bank 15); needs a direct bank switch |
+| bank 1 `0xA030` | 0x5FD0 (24,528) | bank 1 has its own dispatcher (`0x028F`), but its only target is `0xA02A` (a 6-byte "return P1&0Fh" helper) immediately before this run; using the free run needs a new thunk or a direct bank switch |
 
 Conclusion: put the new stream routine in **bank 15 `0xE095`**. That is the only
 region that is both large and reachable from every bank through the existing
-`0x0399` trampoline.
+bank-15 dispatcher (`0x0399`).
 
 ## 3. What has to be added (from the GSP, not invented)
 
