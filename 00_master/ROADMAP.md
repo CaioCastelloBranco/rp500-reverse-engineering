@@ -96,6 +96,8 @@ per-cab EQ parameters**: `CAB_TYPE` and `CAB_EN_XLR_LPF` only, with a separate
 `EQ_*`/`AMPEQ_*` block. Remaining: the record stride around the name block
 (type/range/default), the RP500↔GSP parameter-table diff, and the preset record
 layout.
+On the RP500 side the 28-name cabinet table (bank 4 `0x478E`) and its 27-entry
+cab-ID array (bank 7 `0x51A0`, IDs 570-626) are extracted; `JUMBO AC` has no ID.
 - Preset record layout (protocol + firmware tables).
 - Cab table entries, the 24-byte descriptor, the 113-byte init block field by field.
 - Parameter model cross-checked against OpenGSP's `Hmg.Device.Params` dump.
