@@ -15,6 +15,29 @@ user cab bytes  ->  XRAM 0x1483 (staged, count 0x14C3)
                 ->  0xD070 byte stream, terminated by 0xF5
 ```
 
+### 1.0 Two streams, not one
+
+The GSP carries **both** the RP500-style descriptor stream and the user-cab
+stream, and they sit next to each other in XRAM:
+
+| | Descriptor stream | User-cab stream |
+|---|---|---|
+| handler | bank 15 `0xD53C` (and its peers) | bank 0 `0x2F1A` (every bank) |
+| source | code `MOVC 0x3666 + counter` | XRAM `0x2603 + 3 + index` |
+| counter/index | 16-bit `0x2601/0x2602` | 8-bit `0x24FD` |
+| length | none | `0x2704` |
+| terminator | none | `0xF5` |
+| trigger | polls `0xD06E`, stall abort `0x7FF8` | interrupt, flag IRAM `0x19` |
+
+The `0x2601/0x2602` counter sits **immediately before** the `0x2603` user-cab
+buffer, which is why the earlier handoff's figures (`0x2603`, `0x24FD`,
+`0x2704`) looked like one mechanism. They are two.
+
+This is the important part for the port: the RP500 already has an equivalent of
+the **descriptor** stream (base `0x2E3B`, counter `0xFF24/0xFF25`). What the
+RP500 lacks — and what C54/C63 added — is the **second**, XRAM-sourced stream
+with a length and a terminator.
+
 ### 1.1 Staging copy — bank 15 `0xD7F7` (also bank 14 `0xDE50`)
 
 ```
@@ -92,14 +115,14 @@ The RP500 stream is a **polling loop** over a **code-space** source with **no
 length and no terminator**, while the GSP stream is an **interrupt routine**
 over an **XRAM** source with an explicit **length** and an **`0xF5` terminator**:
 
-| | RP500 (`0xBDE7`/`0xBE97`) | GSP C63 (`0x2F1A`/`0xD7F7`) |
-|---|---|---|
-| source | code `MOVC 0x2E3B + index` | XRAM `0x2603 + 3 + index` |
-| index | 16-bit `0xFF24/0xFF25` | 8-bit `0x24FD` |
-| length | none (DSP-driven) | `0x2704` |
-| terminator | none | `0xF5` |
-| trigger | polling on `0xD06E` bits | interrupt, flag `0x19` |
-| staging | none | `0x1483` → `0x2603`, count `0x14C3` |
+| | RP500 (`0xBDE7`/`0xBE97`) | GSP descriptor (`0xD53C`) | GSP user cab (`0x2F1A`/`0xD7F7`) |
+|---|---|---|---|
+| source | code `MOVC 0x2E3B + index` | code `MOVC 0x3666 + counter` | XRAM `0x2603 + 3 + index` |
+| index | 16-bit `0xFF24/0xFF25` | 16-bit `0x2601/0x2602` | 8-bit `0x24FD` |
+| length | none | none | `0x2704` |
+| terminator | none | none | `0xF5` |
+| trigger | polling on `0xD06E` bits | polling on `0xD06E` bits | interrupt, flag `0x19` |
+| staging | none | none | `0x1483` → `0x2603`, count `0x14C3` |
 
 So "port the cab feature" is four concrete additions to the RP500, not one:
 1. an XRAM staging path and a source buffer,
@@ -107,8 +130,8 @@ So "port the cab feature" is four concrete additions to the RP500, not one:
 3. a terminator write,
 4. either an interrupt or a polling equivalent that consumes the length.
 
-This matches the earlier conclusion that the DSP transport already exists on
-both sides; the difference is entirely host-side framing.
+The descriptor path needs no change: it already exists on both sides and the
+GSP's version is the same shape.
 
 ## 4. Open
 
