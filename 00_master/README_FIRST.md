@@ -4,7 +4,9 @@
 
 **Start here if you are new:** `00_master/PROJECT_STATE.md` (what is done, what is open, what to do next) and `00_master/TOOLCHAIN.md` (every tool, how to restore it, how to run every check). For the follow-on "reverse all the code" project: `00_master/ALL_WE_KNOW.md` (handoff) and `00_master/ROADMAP.md` (phases and effort). Attribution for the models and tools that produced this work: `00_master/CREDITS.md`.
 
-**Archive date:** 2026-11-12
+**Consolidated result (2026-12-01):** `00_master/WHAT_WE_ACCOMPLISHED.md` — the whole project on one page: what is proven, what was corrected, and the one remaining gate.
+
+**Archive date:** 2026-11-12 (updated 2026-12-01)
 
 > **2026-11-12 update — the two-chip question is settled.** The GSP1101's two
 > DSPs and the RP500's one DSP are the **same `72-1002` AudioDNA2** part (GSP
