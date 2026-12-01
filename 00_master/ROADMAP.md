@@ -101,6 +101,11 @@ rebuilds. (`05_evidence/2026-12-01_cross_product.md`)
 index `0x24FD`, length `0x2704`, `0xF5` terminator, interrupt-driven at `0x2F1A`;
 staging copy at bank 15 `0xD7F7`. The RP500 port needs four host-side additions,
 not one.
+
+The GSP's cabinet tables are extracted (`06_deliverable/gsp1101_cab_tables.md`):
+44 internal names (bank 11 `0xEC25`), 22 factory display names (bank 5 `0x6FED`)
+and 32 display entries with `USER 1..10` prepended (bank 5 `0x7021`). Ten user
+slots share one index space across UI, storage and DSP selection.
 - `.DigBin` (already byte-exact — verify only).
 - MIDI/SysEx update (handshake, `0x7A`/`0x73`, Super7, checksum).
 - User-cab wire format, cross-checked against OpenGSP (`122`/`115`).
