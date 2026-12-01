@@ -23,4 +23,5 @@ One-paragraph state of play:
 
 Prior art worth mining: **https://opengsp.dev/** — a client-side GSP1101
 editor whose JS bundle carries the MIDI message map and the X-Edit parameter
-model (see §6 of the handoff).
+model (see §6 of the handoff). The owner says it **does not load IRs yet**;
+treat its user-cab code as protocol evidence, not a working feature.

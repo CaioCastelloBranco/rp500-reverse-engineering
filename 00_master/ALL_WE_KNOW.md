@@ -241,8 +241,10 @@ Common to RP500 and GSP1101:
 ## 6. Prior art: OpenGSP (client-side GSP1101 editor)
 
 **URL:** https://opengsp.dev/
-**Owner’s note:** it runs **entirely on the client side** — there is no server
-API; the protocol and the parameter model are in the JS bundle.
+**Owner’s notes (2026-12-01):** it runs **entirely on the client side** — there
+is no server API; the protocol and the parameter model are in the JS bundle.
+It does **not load IRs yet** (user-cab support is not shipped); the bundle’s
+user-cab plumbing is **protocol evidence**, not a working feature.
 
 - The bundle is `./assets/index-BuXGPl8t.js` (≈652 KB, minified).
 - It is a Web MIDI (SysEx) editor for the DigiTech GSP1101, with WAV → user-cab
@@ -266,7 +268,11 @@ API; the protocol and the parameter model are in the JS bundle.
 | **122** | **`UserCabWrite`** |
 | 126 / 127 | `Ack` / `Nack` |
 
-### 6.2 User-cab upload as OpenGSP implements it
+### 6.2 User-cab message plumbing present in the bundle (not a shipped feature)
+
+> **Owner’s statement (2026-12-01): the app does not load IRs yet.** The
+> messages below are the format the code would use; they are evidence of the
+> device protocol, not proof that OpenGSP can upload a cab today.
 
 - 256-byte chunks (`UserCabWrite`, msg 122) with `(address, 1, 0, …256 bytes)`.
 - `UserCabApply` (msg 115) payload is `[…, slot-1, mode]`, with
@@ -284,7 +290,9 @@ converters and ranges (e.g. `MidiChannel_1` id 12294, `MidiCcRcvType_1` id
 and a direct cross-check for the firmware’s parameter tables.
 
 **Caveat:** OpenGSP is third-party software. Use it as **protocol/parameter
-evidence**; check its licence before copying code or data wholesale.
+evidence**; check its licence before copying code or data wholesale. It does
+**not load IRs yet** (owner, 2026-12-01), so the user-cab code is a future
+feature, not a reference implementation you can rely on.
 
 ---
 
