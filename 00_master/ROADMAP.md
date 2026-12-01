@@ -89,7 +89,7 @@ rebuilds. (`05_evidence/2026-12-01_cross_product.md`)
   will have no counterpart. Budget for "unmatched" rather than 1:1.
 
 ### Phase 4 - data structures (4-5 days)
-**Progress:** the GSP parameter model is extracted — 158 names in chain order
+**Progress:** the GSP parameter model is extracted — 176 indexed parameters
 (bank 8 `0xD800`–`0xEA00`) — and the three cabinet label tables (44 internal,
 22 factory display, 32 with user slots). The model proves there are **no
 per-cab EQ parameters**: `CAB_TYPE` and `CAB_EN_XLR_LPF` only, with a separate

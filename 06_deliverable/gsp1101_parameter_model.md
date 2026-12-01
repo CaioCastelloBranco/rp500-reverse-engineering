@@ -1,83 +1,77 @@
-# GSP1101 parameter model — extracted
+# GSP1101 parameter model — extracted and indexed
 
 **Status:** Phase 4 extraction. Static; nothing flashed.
-**Image:** C63, corrected extraction. **Tools:** `gsp_params.py`.
-**Data:** `05_evidence/2026-12-01_gsp_params.tsv` (158 names).
+**Image:** C63, corrected extraction.
+**Tools:** `gsp_param_index.py` (authoritative), `gsp_params.py` (name pool).
+**Data:** `2026-12-01_gsp_param_index.tsv` (176 rows), `2026-12-01_gsp_params.tsv`.
 
 ---
 
-## 1. The table
+## 1. Structure
 
-A contiguous block of uppercase, underscore-separated names in **bank 8,
-`0xD800`–`0xEA00`**, in parameter order:
+- **Name pool**: bank 8 `0xD800`–`0xEA47`, NUL-terminated names back to back.
+- **Index table**: bank 8 **`0xE8EC`**, 2-byte big-endian pointers into the pool,
+  one entry per parameter, ending when a pointer leaves the pool. It holds
+  **176 entries** (`0`–`175`), all names unique.
 
-```
-WAH_ONBY  WAH_TYPE  WAH_VOLUME  WAH_PEDAL
-COMP_ONBY COMP_TYPE COMP_ATTACK COMP_TONE COMP_SUSTAIN COMP_LEVEL
-STOMP_ONBY STOMP_TYPE STOMP_GAIN STOMP_LEVEL STOMP_PARAM1..4
-AMP_ONBY AMP_TYPE AMP_GAIN AMP_LEVEL
-CAB_TYPE
-EQ_ONBY EQ_BASS EQ_MID EQ_HIGH EQ_BASS_FREQ EQ_MID_FREQ EQ_HIGH_FREQ
-GATE_*  EFF_*  DEL_*  REV_*  VOLUME_*  ...
-```
+So a parameter is addressed by **index**, and the index table is the map.
 
-## 2. Categories (158 total)
+| Parameter | Index |
+|---|---:|
+| `CAB_TYPE` | **22** |
+| `EQ_ONBY` | 23 |
+| `EQ_BASS` / `EQ_MID` / `EQ_HIGH` | 24 / 25 / 26 |
+| `EQ_BASS_FREQ` / `EQ_MID_FREQ` / `EQ_HIGH_FREQ` | 27 / 28 / 29 |
+| `CAB_EN_XLR_LPF` | **173** |
+| `WAH_CC_THRESH` / `WAH_CC_TOGGLE` | 174 / 175 |
+
+## 2. Composition (176)
 
 | Group | Count | Notes |
 |---|---:|---|
-| `ASSIGNLINK` | 48 | controller assignment links (the modulation matrix) |
+| `ASSIGNLINK` | 48 | modulation matrix (8 links × 6 fields) |
 | `DEL` | 15 | delay |
-| `EFF` | 13 | the assignable effect block |
+| `EFF` | 13 | assignable effect block |
 | `STOMP` | 12 | stompbox slot |
-| `EQ` | 10 | **global EQ block** |
+| `EQ` | 10 | EQ block |
 | `REV` | 10 | reverb |
-| `WAH`, `COMP`, `GATE` | 8, 7, 7 | front-end blocks |
+| `WAH` / `COMP` / `GATE` | 8 / 7 / 7 | front end |
 | `AMP` | 4 | on/type/gain/level |
 | `AMPEQ` | 3 | amp tone stack |
-| `CAB` | **2** | **`CAB_TYPE`, `CAB_EN_XLR_LPF`** |
-| LFO, links, preset, volume, misc | rest | |
+| `CAB` | **2** | `CAB_TYPE`, `CAB_EN_XLR_LPF` |
+| LFO1/2, VOLUME, links, MIDI/CC/footswitch/loop | rest | includes mixed-case names such as `FcCcSendFsw6`, `LoopMixIntL` |
 
 ## 3. The cab-EQ question, answered
 
-The evidence is unambiguous: **the parameter model has no per-cab EQ.**
+- The only cab parameters are **`CAB_TYPE`** (index 22, model select) and
+  **`CAB_EN_XLR_LPF`** (index 173, a routing/LPF switch).
+- Tone shaping is a **separate** block: `EQ_*` at indices 23–29 (including the
+  three frequencies) plus `AMPEQ_*`.
+- Therefore there is **no per-cab EQ**. Cab voicing lives inside the DSP,
+  selected by index; the host can only choose the model and then colour the
+  whole chain with the EQ block.
 
-- The only cab parameters are **`CAB_TYPE`** (which model) and
-  **`CAB_EN_XLR_LPF`** (a routing/LPF switch for the XLR outputs).
-- Tone shaping lives in **two separate blocks**: `EQ_*` (10 parameters, with
-  bass/mid/high and their frequencies) and `AMPEQ_*` (3). Both are
-  chain-level, not cab-level.
-
-So "change the EQ of a cab" means one of:
-
-| Route | Possible? |
-|---|---|
-| Turn the EQ block / amp tone controls | yes — but it colours the whole chain, not the cab model |
-| Patch the cab model's voicing | only if the DSP exposes it — **it is not in the host parameter model** |
-| Replace the cab with a user cab | yes, if the variable-length stream works (the port) |
-
-This matches the RP500 side, whose own eq block is likewise separate from the
-fixed cab models. And it explains why the factory cabs are "parametric models
-with no IRs": their voicing is inside the DSP, selected by an index, not
-described by host-side parameters.
+The routes to a custom cab EQ are therefore: use the EQ block (chain-wide), or
+replace the model with a user cab (the port, if the DSP accepts it).
 
 ## 4. Why this matters for the port
 
-- The user-cab feature needs a `CAB_TYPE`-style selector extended with the ten
-  user slots — which is exactly the table work found in `gsp1101_cab_tables.md`.
-- It tells us there are **no hidden cab-EQ parameters to replicate**; the port
-  only needs to add a selectable model (the user IR) to the existing chain.
-- The parameter order is the natural key for mapping OpenGSP's
-  `Hmg.Device.Params` IDs onto firmware offsets — the next Phase 4 step.
+- The user-cab feature needs the `CAB_TYPE` index space extended with the ten
+  user slots — the table work in `gsp1101_cab_tables.md`.
+- There are **no hidden cab-EQ parameters to replicate**; the port adds a
+  selectable model, not a parameter set.
+- The index table is the key for mapping OpenGSP's `Hmg.Device.Params` IDs onto
+  firmware indices — the next Phase 4 step.
 
 ## 5. Open
 
-- The record stride around the bank-8 block (names only here; the neighbouring
-  bytes likely hold type/range/default).
-- Whether the RP500 shares this parameter vocabulary (the earlier project found
-  partial overlaps; a table diff would settle it).
+- The record bytes associated with each index (type, range, default) are not in
+  this table; they sit elsewhere and are the remaining Phase 4 item.
+- Whether the RP500 uses the same indices (a table diff would settle it).
 
 ## 6. Reproduce
 
 ```powershell
-python 04_analysis_scripts\gsp_params.py --image "$env:TEMP\opencode\c63_flat.bin"
+python 04_analysis_scripts\gsp_param_index.py --image "$env:TEMP\opencode\c63_flat.bin"
+python 04_analysis_scripts\gsp_params.py      --image "$env:TEMP\opencode\c63_flat.bin"
 ```

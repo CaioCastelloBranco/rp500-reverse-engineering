@@ -413,7 +413,7 @@ feature, not a reference implementation you can rely on.
     `0xEC25`), 22 factory display names (bank 5 `0x6FED`), and 32 display entries
     (bank 5 `0x7021`) with `USER 1..10` prepended. Ten user slots share one index
     space across UI, storage and DSP selection. (`gsp1101_cab_tables.md`)
-19. **There are no per-cab EQ parameters.** The parameter model (158 names,
+19. **There are no per-cab EQ parameters.** The parameter model (176 indexed parameters,
     bank 8 `0xD800`–`0xEA00`) has exactly two cab entries — `CAB_TYPE` and
     `CAB_EN_XLR_LPF` — and a separate 10-parameter `EQ_*` block plus `AMPEQ_*`.
     Cab voicing is inside the DSP, selected by index.
