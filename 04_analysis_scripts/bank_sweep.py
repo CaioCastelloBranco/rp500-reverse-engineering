@@ -60,15 +60,19 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--image", default="rp500_v20.bin")
     ap.add_argument("--banks", default="0-15")
-    ap.add_argument("--out", default=os.path.join(
-        ROOT, "05_evidence", "2026-12-01_rp500_sweep.tsv"))
+    ap.add_argument("--out", default=None)
     ap.add_argument("--keep-logs", action="store_true")
+    ap.add_argument("--extra-seeds", nargs="*", default=[],
+                    help="explicit extra seed addresses (hex), image-specific")
     args = ap.parse_args()
 
     img_path = args.image if os.path.isabs(args.image) else os.path.join(
         ROOT, "01_source_firmware", args.image)
     raw = open(img_path, "rb").read()
     stem = os.path.splitext(os.path.basename(img_path))[0]
+    if not args.out:
+        args.out = os.path.join(ROOT, "05_evidence",
+                                "2026-12-01_%s_sweep.tsv" % stem)
     os.makedirs(TMP, exist_ok=True)
     os.makedirs(BANK_DIR, exist_ok=True)
 
@@ -86,8 +90,7 @@ def main():
 
         seeds_path = os.path.join(TMP, "%s_seeds.txt" % stem)
         with open(seeds_path, "w", encoding="utf-8", newline="\n") as fh:
-            for s in seeds_for(data, ["B864", "B86A", "B8A2", "BE00", "BE24",
-                                      "BE4C", "BE73", "BE97", "BEA8", "BEB0"]):
+            for s in seeds_for(data, args.extra_seeds):
                 fh.write("%04X\n" % s)
 
         imp_log = os.path.join(TMP, "%s_%02d_import.log" % (stem, bank))

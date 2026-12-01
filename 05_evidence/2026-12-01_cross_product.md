@@ -1,0 +1,108 @@
+# Cross-product sweep — Phase 3 start
+
+**Date:** 2026-12-01
+**Images:** RP500 v2.0, RP1000 v1.2, RP355 v1.4 (GSP C63 prepared, not swept).
+**Pipeline:** Ghidra 12.2 + Keil8051, Keil symbol matching, fragment merge.
+**Data:** `2026-12-01_rp1000_inventory.tsv`, `2026-12-01_rp355_inventory.tsv`,
+`2026-12-01_keil_symbols_rp1000.tsv`, `2026-12-01_keil_symbols_rp355.tsv`,
+`2026-12-01_rp1000_logical_functions.tsv`, `2026-12-01_rp355_logical_functions.tsv`.
+
+---
+
+## 1. Image layouts (and one correction)
+
+Three layouts occur; `bank_extract.py` normalises all of them.
+
+| Layout | Images | Rule |
+|---|---|---|
+| flat | RP500, GSP v11…vC20 | bank *k* at `k·0x10000` |
+| bank0 + descriptors | RP1000, RP355 | bank 0 at 0; then 8-byte descriptors between banks (`k·0x10000 + (k−1)·8`) |
+| interleaved16 | c48/c63 | **body *k* at `k·0x10008`** |
+
+**Correction.** The archive previously extracted the interleaved GSP bodies at
+`k·0x10008 + 8`. That is 8 bytes too far: the body starts with the Keil stub
+`EA 80 68 02 30 7A 53 91` at `k·0x10008`, and the 8-byte descriptor follows the
+body. Proof in `04_analysis_scripts/check_gsp_layout.py`:
+
+```
+body 0 at 0x000000: stub=True  ea 80 68 02 30 7a 53 91
++8 extraction would start bank 0 with: df 32 00 c0 86 75 86 00
+C63 stream base-build pattern first at body offset 0x2F46
+old convention (+8) would quote offset 0x2F3E
+```
+
+So GSP **instruction addresses** quoted in the earlier handoff are 8 bytes low
+(e.g. `0x2F3E` is really `0x2F46`). Encoded CPU addresses — source bases,
+XRAM cells — are unaffected, because they are code-space values, not file
+positions.
+
+## 2. All four products are Keil C51
+
+| Product | Runtime starts at | libfind hits | Named routines |
+|---|---|---:|---:|
+| RP500 v2.0 | `0x0F9E` | — | 1,118 |
+| RP1000 v1.2 | `0x0F7C` | 1,500 | 1,005 |
+| RP355 v1.4 | `0x100E` | — | 726 |
+| GSP C63 | `0x1238` | 1,199 | (not applied) |
+
+`?C?FPSUB` at RP355 `0x100E` is byte-identical to RP500 `0x0F9E`, so the same
+C51 runtime family is used; the offset differs only because the link layout
+differs.
+
+## 3. Inventories
+
+| Product | Block entries | Logical functions | Clean | Named |
+|---|---:|---:|---:|---:|
+| RP500 v2.0 | 14,950 | **9,949** | 8,097 | 1,118 |
+| RP1000 v1.2 | 14,930 | **10,012** | 8,077 | 1,005 |
+| RP355 v1.4 | 11,621 | **7,736** | 6,344 | 726 |
+
+RP355 has 11 banks and ~22 % less code, consistent with a lower-tier product.
+
+## 4. How much code is shared
+
+Instruction-body hashes (≥ 8 bytes, so tiny thunks do not dominate):
+
+| Pair | Shared bodies | Share of A | Share of B |
+|---|---:|---:|---:|
+| RP500 ↔ RP1000 | **2,783** | 44.0 % | 45.7 % |
+| RP500 ↔ RP355 | 132 | 2.1 % | 2.5 % |
+| RP1000 ↔ RP355 | 156 | 2.6 % | 2.9 % |
+
+The shared sets are dominated by named runtime routines (`?C?CCASE`,
+`?C?PLDIDATA`, `?C?CSTPTR`, `?C?LLDXDATA`, …), which is expected.
+
+**Interpretation.**
+
+- **RP500 and RP1000 are the same platform generation.** Nearly half of each
+  image is byte-identical, so Phase 3 can align them and treat the remainder as
+  product-specific.
+- **RP355 is a different codebase.** It shares only the C51 runtime (~2 %); its
+  product code was not derived from the RP500/RP1000 tree. The byte-identical
+  `?C?FPSUB` rules out a layout error as the explanation.
+- This also means the earlier handoff's "sibling platform" framing is only
+  true at the *toolchain* level for RP355. Code alignment should be built on
+  RP500↔RP1000, not on RP355.
+
+## 5. Caveats
+
+- Function boundaries differ slightly between images (seeding and analyzer
+  versions), so a routine that is split differently will not hash-match even
+  when the code is the same. The 44 % is therefore a lower bound for
+  RP500↔RP1000.
+- The RP1000/RP355 bank 0 begins with a product header (`32 …`) rather than the
+  `EA` stub; the descriptor rule was verified against banks 1…15. Bank-0
+  comparisons may be less complete.
+- GSP C63 is prepared (corrected flat image + 1,199 symbol hits) but not swept
+  yet; it belongs to the same Keil family and is the IR-capable sibling.
+
+## 6. Next
+
+1. Sweep GSP C63 (and the oldest v11) with the corrected extraction — the
+   user-cab feature is the reason the project started.
+2. Align RP500↔RP1000 by body hash and name the shared platform routines that
+   are still `FUN_CODE_*`.
+3. Diff RP500 vs RP1000 product-specific bodies; that difference is the
+   product layer.
+4. Re-check the earlier GSP claims (C3/C7) against corrected body offsets; their
+   values stand, their quoted instruction addresses move +8.
