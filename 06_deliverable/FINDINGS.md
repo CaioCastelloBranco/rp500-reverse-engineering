@@ -189,6 +189,11 @@ new work or infrastructure.
 | 12 | **New tooling**: the DSP stream capture (`rp500_ucsim_stream.py`), the XDATA memory map (`rp500_memmap.py`), the claims proof (`prove_claims.py`) and a second audit (`audit_claims.py`) | `04_analysis_scripts/` |
 | 13 | **Version control + a version store inside the folder** | `00_master/AUDIT_GUIDE.md` |
 | 14 | **Two clone defects found and fixed**: EOL conversion in a fresh clone, and `ghidra_proj/` missing from the bundle | `00_master/AUDIT_GUIDE.md` "invariant" |
+| 15 | **The far-call surface is 16 dispatcher families, not one trampoline** — 508 thunks per bank (8,128 total), 502 target offsets; 95 run in bank 15 via `0x0399` | `rp500_far_call_api.md`; `far_call_targets.py` |
+| 16 | **The bank-15 DSP-access table had stale-DPTR artefacts** — `9D44` reads `D05A` only (no `D05B`); `B8E8`'s `E800` is a read, so 7 command-port writers, not 8 | `2026-12-01_dsp_api_reconciliation.md` |
+| 17 | **The RP500 DSP initialisation is fixed and start-up only** — one 113-byte register image and one 24-byte descriptor; no per-cab descriptor. `CAB_TYPE` is parameter index **25** | `rp500_dsp_driver.md` §4.1; `agent_desc_report.md` |
+| 18 | **The GSP `0x1483` block pump is indexed** (64-byte ring, `0x14C5 & 0x3F`) and predates user cabs; the `0x1480+5·R3` table is code space | `2026-12-01_gsp_block_pump.md` |
+| 19 | **RP500 vs GSP parameter names: 86 shared / 17 RP500-only / 90 GSP-only**; `CAB_TYPE` is the only cab parameter (index 25 vs 22) | `2026-12-01_param_diff.md` |
 
 Two claims were **withdrawn twice** and are recorded as such rather than
 quietly corrected: the storage location ("inside the AudioDNA2" → "an external
