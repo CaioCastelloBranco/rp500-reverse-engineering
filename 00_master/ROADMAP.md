@@ -95,7 +95,12 @@ rebuilds. (`05_evidence/2026-12-01_cross_product.md`)
 - **Output:** one struct page per structure + a parser that round-trips.
 - **Risk:** OpenGSP is third-party (licence check before copying data wholesale).
 
-### Phase 5 — protocols (3–4 days)
+### Phase 5 - protocols (3-4 days)
+**Progress:** the user-cab host path is decoded in the corrected GSP coordinates
+(`06_deliverable/gsp1101_user_cab_path.md`): staging `0x1483` → buffer `0x2603`,
+index `0x24FD`, length `0x2704`, `0xF5` terminator, interrupt-driven at `0x2F1A`;
+staging copy at bank 15 `0xD7F7`. The RP500 port needs four host-side additions,
+not one.
 - `.DigBin` (already byte-exact — verify only).
 - MIDI/SysEx update (handshake, `0x7A`/`0x73`, Super7, checksum).
 - User-cab wire format, cross-checked against OpenGSP (`122`/`115`).
