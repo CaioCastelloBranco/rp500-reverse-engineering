@@ -121,6 +121,21 @@ shared.
 location in both images and its name (if any), largest first — the work list
 for naming the platform layer once and inheriting it in both products.
 
+Of the 2,783 shared bodies, **2,735 are still unnamed** (84,370 bytes); 274 of
+them are 64 bytes or larger. The largest unnamed platform routines:
+
+| Size | Location | |
+|---:|---|---|
+| 472 B | `b11:E8BA` | |
+| 419 B | `b11:6888` | |
+| 344 B | `b11:5A32` | |
+| 329 B | `b11:644F` | |
+| 302 B | `b11:CEBD` | |
+| 272 B | `b12:F7B8` | |
+
+Naming the platform layer is therefore high-leverage: one name covers RP500 and
+RP1000 simultaneously, in banks 8–13 only.
+
 ## 5. Caveats
 
 - Function boundaries differ slightly between images (seeding and analyzer
