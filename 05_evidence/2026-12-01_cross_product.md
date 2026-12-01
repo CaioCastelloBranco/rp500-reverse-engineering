@@ -84,6 +84,43 @@ The shared sets are dominated by named runtime routines (`?C?CCASE`,
   true at the *toolchain* level for RP355. Code alignment should be built on
   RP500↔RP1000, not on RP355.
 
+### 4.1 Where the sharing is — the platform map
+
+95.7 % of the 2,783 shared bodies sit at **the same bank and address** in both
+images, so the split is per bank, not scattered:
+
+| Bank | RP500 functions | RP500 bytes | Shared bodies | Shared bytes | Share of bank |
+|---|---:|---:|---:|---:|---:|
+| 0 | 911 | 14,603 | 1 | 17 | 0.1 % |
+| 1 | 778 | 12,952 | 0 | 0 | 0.0 % |
+| 2 | 780 | 13,112 | 0 | 0 | 0.0 % |
+| 3 | 375 | 6,251 | 42 | 375 | 6.0 % |
+| 4 | 322 | 11,632 | 1 | 19 | 0.2 % |
+| 5 | 628 | 28,282 | 0 | 0 | 0.0 % |
+| 6 | 964 | 19,769 | 1 | 16 | 0.1 % |
+| 7 | 608 | 32,153 | 3 | 57 | 0.2 % |
+| **8** | 1,098 | 27,444 | 251 | 7,605 | **27.7 %** |
+| **9** | 1,716 | 33,742 | 633 | 19,603 | **58.1 %** |
+| **10** | 1,289 | 33,055 | 273 | 8,528 | **25.8 %** |
+| **11** | 1,141 | 31,767 | 447 | 17,345 | **54.6 %** |
+| **12** | 2,090 | 38,495 | 795 | 23,334 | **60.6 %** |
+| **13** | 1,380 | 35,532 | 213 | 6,149 | **17.3 %** |
+| 14 | 395 | 16,407 | 2 | 42 | 0.3 % |
+| 15 | 475 | 33,430 | 0 | 0 | 0.0 % |
+| **Total** | **14,950** | **388,626** | **2,662** | **83,090** | **21.4 %** |
+
+**Banks 8–13 are the platform.** Banks 0–7 and 14–15 are product-specific
+(UI, presets, and the DSP driver banks), which matches what Phase 2 found:
+bank 14/15 carry the DSP driver, and banks 5/7 carry the heavy product maths.
+
+The shared set skews small (44 % of bodies but 21 % of bytes), i.e. the shared
+layer is utilities and the runtime, while the big product functions are not
+shared.
+
+`2026-12-01_platform_shared_bodies.tsv` lists every shared body with its
+location in both images and its name (if any), largest first — the work list
+for naming the platform layer once and inheriting it in both products.
+
 ## 5. Caveats
 
 - Function boundaries differ slightly between images (seeding and analyzer

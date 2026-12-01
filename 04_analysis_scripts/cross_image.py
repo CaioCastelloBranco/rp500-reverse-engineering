@@ -33,6 +33,7 @@ def main():
     ap.add_argument("b")
     ap.add_argument("--min-size", type=int, default=8,
                     help="ignore bodies smaller than this (noise)")
+    ap.add_argument("--out", help="write shared bodies (hash, size, both locations, name)")
     args = ap.parse_args()
 
     A, B = load(args.a), load(args.b)
@@ -65,6 +66,23 @@ def main():
     print("\nshared routines carrying a Keil name (top 15):")
     for n, c in named.most_common(15):
         print("  %-16s %d" % (n, c))
+
+    if args.out:
+        rows = []
+        for h in shared:
+            a = ha[h][0]
+            b = hb[h][0]
+            label = a["name"] if not a["name"].startswith("FUN_CODE_") else b["name"]
+            rows.append((int(a["size"]), h, "b%s:%s" % (a["bank"], a["entry"]),
+                         "b%s:%s" % (b["bank"], b["entry"]), label))
+        rows.sort(reverse=True)
+        with open(args.out, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("size\thash\ta_location\tb_location\tname\n")
+            for r in rows:
+                fh.write("\t".join(str(x) for x in r) + "\n")
+        unnamed = sum(1 for r in rows if r[4].startswith("FUN_CODE_"))
+        print("\nshared bodies: %d (%d named, %d unnamed) -> %s"
+              % (len(rows), len(rows) - unnamed, unnamed, args.out))
     return 0
 
 

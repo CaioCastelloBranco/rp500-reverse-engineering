@@ -73,7 +73,9 @@ Seven pages, one per subsystem, each with addresses + a reproducing script:
 
 ### Phase 3 — cross-product diff (4–5 days)
 **Progress:** swept RP1000 and RP355; RP500↔RP1000 share **44 %** of distinct
-bodies, RP355 shares only the runtime (~2 %). GSP C63 prepared, not swept.
+bodies (21 % of bytes), and **95.7 % of the shared bodies sit at identical
+addresses**. The split is per bank: **8–13 shared platform**, 0–7 and 14–15
+product. RP355 shares only the runtime (~2 %). GSP C63 prepared, not swept.
 (`05_evidence/2026-12-01_cross_product.md`)
 
 - Align RP500 / RP1000 / RP355 / GSP1101 by function fingerprint, not offset.
