@@ -699,6 +699,56 @@ check("the only CAB_ parameters are CAB_TYPE and CAB_EN_XLR_LPF",
 check("the EQ_ block has at least 7 parameters",
       len({n for n in _pnames if n.startswith("EQ_")}) >= 7)
 
+# --- far-call dispatchers, stale DPTR, GSP block pump (2026-12-01) -------
+_rp = readfile(os.path.join(FW, "rp500_v20.bin"))
+_b0 = _rp[0:0x10000]
+_pro = bytes.fromhex("e5 90 54 0f c4 03 c0 e0 74 02 c0 e0 c0 82 c0 83")
+_disps = {}
+for _o in range(len(_b0) - 19):
+    if _b0[_o:_o + 16] != _pro or _b0[_o + 16] != 0x02:
+        continue
+    _dest = (_b0[_o + 17] << 8) | _b0[_o + 18]
+    if 0x200 <= _dest <= 0x278 and (_dest - 0x200) % 8 == 0:
+        _k = (_dest - 0x200) // 8
+        if _b0[_dest:_dest + 4] == bytes([0x75, 0x90, 0xF0 | _k, 0x22]):
+            _disps[_o] = _k
+check("RP500 bank 0 has 16 dispatchers at 0x027C+0x13k, stub P1=F0|k",
+      sorted(_disps) == [0x27C + 0x13 * k for k in range(16)] and
+      all(_disps[0x27C + 0x13 * k] == k for k in range(16)))
+_fc_n = {}
+for _sb in range(16):
+    _b = _rp[_sb * 0x10000:(_sb + 1) * 0x10000]
+    _fc_n[_sb] = sum(1 for _i in range(len(_b) - 5)
+                     if _b[_i] == 0x90 and _b[_i + 3] == 0x02 and
+                     ((_b[_i + 4] << 8) | _b[_i + 5]) in _disps)
+check("each RP500 bank carries 508 far-call thunks",
+      set(_fc_n.values()) == {508}, str(sorted(set(_fc_n.values()))))
+_t15 = set()
+for _sb in range(16):
+    _b = _rp[_sb * 0x10000:(_sb + 1) * 0x10000]
+    for _i in range(len(_b) - 5):
+        if (_b[_i] == 0x90 and _b[_i + 3] == 0x02 and
+                ((_b[_i + 4] << 8) | _b[_i + 5]) == 0x0399):
+            _t15.add((_b[_i + 1] << 8) | _b[_i + 2])
+check("the 0x0399 subset has 95 distinct bank-15 targets", len(_t15) == 95,
+      str(len(_t15)))
+_f9d = b15[0x9D44:0x9F0B]
+check("9D44 polls D05A with a constant DPTR and contains no D05B constant",
+      b15[0x9EA9:0x9EAD] == bytes.fromhex("90 d0 5a e0") and
+      _f9d.find(bytes.fromhex("90 d0 5b")) < 0)
+check("9D44's 0x9ED5 MOVX follows MOV DPL/DPH (computed, not D05A)",
+      b15[0x9ECE:0x9ED6] == bytes.fromhex("f5 82 e4 34 fe f5 83 e0"))
+_pump = bytes.fromhex("74 83 2f f5 82 e4 34 14 f5 83 e0")
+check("C63 drain copy indexes 0x1483 with the ring index", _pump in _c63raw)
+_c48 = readfile(os.path.join(FW, "c48_fw.bin"))
+check("C48 (pre-user-cab) carries the same source-side copy", _pump in _c48)
+_b15c = _c63raw[15 * 0x10008:15 * 0x10008 + 0x10000]
+check("C63 masks the 0x1483 ring index with 0x3F",
+      _b15c[0xD818:0xD81F] == bytes.fromhex("90 14 c5 e0 54 3f f0"))
+check("C63 0x1480 table is 5-byte strided and read with MOVC",
+      _b15c[0x4256:0x4265] ==
+      bytes.fromhex("75 f0 05 a4 24 80 f5 82 e4 34 14 f5 83 e4 93"))
+
 # ----------------------------------------------------------------- [13] ----
 print("\n[13] Archive hygiene")
 for f in ("00_master/README_FIRST.md", "00_master/PROJECT_STATE.md",

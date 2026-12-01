@@ -85,18 +85,23 @@ That makes the product split explicit:
 The port is therefore not adding models — it is adding the **ten labelled user
 slots** to a table that already exists in the same shape.
 
-## 5. Leads for the selection path (not yet followed)
+## 5. References to the tables (corrected)
 
-Pointer occurrences of the two tables:
+An earlier version of this page listed eight byte-pair occurrences as "pointer
+leads". Re-checking each in context shows they are **coincidental**: the pairs
+sit inside 4-byte numeric tables, a jump table of `LJMP` entries, and a 32-bit
+constant run. Only bank 4 `0x47CF` is structured (nine bytes after the name
+table, inside a bytecode/parameter stream), and even that is a literal operand
+rather than a pointer-table entry.
 
-| Table | Pointers found at |
-|---|---|
-| names `0x478E` | bank 4 `0x47CF`, bank 10 `0xC20C`, bank 11 `0x422A`, bank 11 `0x5DBA` |
-| IDs `0x51A0` | bank 0 `0x7AB1`, bank 6 `0x9C73`, bank 9 `0xA3C0`, bank 11 `0x4918` |
+A search of all 16 banks finds **no** `MOV DPTR,#478Eh` and **no**
+`MOV DPTR,#51A0h`. The tables are therefore reached by a computed base in a
+data-driven interpreter, not by a direct pointer. The leads are withdrawn; see
+`05_evidence/2026-12-01_cab_table_references.md` for the per-site verdicts.
 
-The bytes at bank 4 `0x47CF` (`… 47 8E 00 00 0A 2E 2E …`) look like a table-of-
-tables entry, not code. Following these is the next step toward the cab-select
-handler and the DSP write.
+Adjacent (unverified) lead: bank 6 `0x9D46` holds five 5-byte records
+`{tag, u32}` with Q8.24-like values (0.2, 0.4, 0.6, 0.8, 1.0), structurally the
+same family as the GSP bank-11 slots. Its consumer is unknown.
 
 ## 6. Open
 
