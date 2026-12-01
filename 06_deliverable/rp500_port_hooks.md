@@ -72,6 +72,12 @@ it is the harness, not the DSP. Operator sheet with exact bytes and hashes:
 `05_evidence/agent_dspgate_patch.md`; full analysis:
 `05_evidence/agent_dspgate_report.md`.
 
+**Prepared images (not flashed):** `09_builds/dspgate_1/` holds V0–V5 as both
+`.bin` (external programmer) and `.DigBin` (updater), with `MANIFEST.tsv`,
+`SHA256SUMS` and an operator README. The recovery path is **not yet proven** on
+the unit, so the package is deliberately gated: do not flash V0 until that
+precondition is met.
+
 ### 4.1 Do not truncate the stream
 
 The S3b candidate hooked `0xBE97`, stopped at N and jumped to `0xBEB0`. That
