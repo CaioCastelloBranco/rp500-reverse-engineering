@@ -70,6 +70,7 @@ differs.
 | RP1000 v1.2 | 14,930 | **10,012** | 8,077 | 1,005 |
 | RP355 v1.4 | 11,621 | **7,736** | 6,344 | 726 |
 | GSP1101 C63 | 15,855 | **10,804** | 8,848 | 1,145 |
+| GSP1101 v11 (oldest) | 14,492 | **9,419** | 7,887 | 1,194 |
 
 RP355 has 11 banks and ~22 % less code, consistent with a lower-tier product.
 
@@ -92,6 +93,13 @@ Same transport, moved cells. This confirms in the corrected coordinates what
 the earlier archive concluded: **C54/C63 added the host-side feature, not the
 DSP primitive.**
 
+The body-hash comparison agrees from the other direction: C63 and v11 share only
+**181 bodies (2.9 %)** — the runtime — so the revisions have **no code-level
+continuity beyond the library**. The v11→C63 change is a full rebuild, and the
+transport can only be compared structurally (same shape, moved cells), not by
+alignment. This is why the earlier archive found "84 % of the image differs" and
+no usable byte diff.
+
 Instruction-body hashes (≥ 8 bytes, so tiny thunks do not dominate):
 
 | Pair | Shared bodies | Share of A | Share of B |
@@ -101,6 +109,7 @@ Instruction-body hashes (≥ 8 bytes, so tiny thunks do not dominate):
 | RP1000 ↔ RP355 | 156 | 2.6 % | 2.9 % |
 | RP500 ↔ GSP C63 | 163 | 2.6 % | 2.6 % |
 | RP1000 ↔ GSP C63 | 158 | 2.6 % | 2.6 % |
+| GSP C63 ↔ GSP v11 | 181 | 2.9 % | 3.2 % |
 
 The shared sets are dominated by named runtime routines (`?C?CCASE`,
 `?C?PLDIDATA`, `?C?CSTPTR`, `?C?LLDXDATA`, …), which is expected.

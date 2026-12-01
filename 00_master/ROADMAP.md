@@ -72,11 +72,12 @@ Seven pages, one per subsystem, each with addresses + a reproducing script:
   8051); that would cap what static analysis can say. Note it, don't force it.
 
 ### Phase 3 — cross-product diff (4–5 days)
-**Progress:** swept RP1000 and RP355; RP500↔RP1000 share **44 %** of distinct
-bodies (21 % of bytes), and **95.7 % of the shared bodies sit at identical
-addresses**. The split is per bank: **8–13 shared platform**, 0–7 and 14–15
-product. RP355 shares only the runtime (~2 %). GSP C63 prepared, not swept.
-(`05_evidence/2026-12-01_cross_product.md`)
+**Progress:** all four products swept (RP500, RP1000, RP355, GSP v11 and C63).
+RP500↔RP1000 share **44 %** of distinct bodies (21 % of bytes) and **95.7 % of
+the shared bodies sit at identical addresses**: banks **8–13 are shared
+platform**, 0–7 and 14–15 product. RP355 and the GSP1101 share only the C51
+runtime (~2–3 %), and GSP v11↔C63 also share only the runtime (2.9 %) — full
+rebuilds. (`05_evidence/2026-12-01_cross_product.md`)
 
 - Align RP500 / RP1000 / RP355 / GSP1101 by function fingerprint, not offset.
 - Mark shared platform routines vs product code.
