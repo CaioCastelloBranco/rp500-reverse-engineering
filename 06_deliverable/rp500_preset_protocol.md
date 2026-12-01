@@ -45,6 +45,14 @@ bank 7 0x698D (gdigi ids):
 `0xFF` stub (`0x6A93`); that is what the table says and it is flagged as
 unresolved rather than assumed meaningful.
 
+### 1.1 Built-in preset records
+
+The firmware carries **40 records of 987 (`0x3DB`) bytes** at bank 0 `0x2CE7`
+(v12/v14 `0x2B67`): `name[10]`, `00 00`, a `u16` tag, 147 ×
+`{u8 type, u8 id, u32 BE value}` stream records, and a 91-byte fast-table block.
+The names run from `RECTO` to `JUMP PNL`. Full layout and evidence:
+`05_evidence/2026-12-01_rp500_presets.md`.
+
 ## 2. How gdigi saves a preset
 
 `gdigi.c:1045` — *store_preset_name*:

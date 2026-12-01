@@ -55,6 +55,12 @@ DIGI ROCK 4X12, DIGI ALT 4X12, DIGI VNTG 4X12
 factory display list. That ordering — user slots first — matches the
 `GLOBAL CABINET` menu strings found alongside it.
 
+The 22 factory labels exist in **two** copies: short names at `0x6FED` and long
+names at `0x7035` (e.g. `DELUXE 1X12` vs `DELUXE REVERB 1X12`). The 32-entry
+`0x7021` list is the long variant with `USER 1..10` prepended. The menu opens
+`0x6FED`/`0x7035`; it does not open `0x7021`, and no 32→44 mapping table was
+found. See `05_evidence/2026-12-01_gsp_cab_trigger.md`.
+
 ## 4. What it tells us about the feature
 
 - The user-cab feature added **ten labelled slots** to the menu tables; it did not

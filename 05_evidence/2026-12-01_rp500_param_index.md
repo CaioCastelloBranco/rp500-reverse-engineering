@@ -17,6 +17,21 @@ Verified: `0xC563 + 18*25 = 0xC725` = the `CAB_TYPE` string; every slot starts
 with an uppercase token. Two slots have a trailing space before the NUL
 (`AMPEQ_MID `, `EQ_MID_BANDWIDTH `), so compare after `rstrip`.
 
+**Cross-version:** the same 104-slot array exists in v12 and v14, with
+`CAB_TYPE` still at index 25:
+
+| image | `WAH_ONBY` (0) | `CAB_TYPE` (25) |
+|---|---|---|
+| v12 | `0xC21D` | `0xC3DF` |
+| v14 | `0xD13C` | `0xD2FE` |
+| v20 | `0xC563` | `0xC725` |
+
+**Caveat:** the array is embedded in a generated C-source preset template
+(strings `// parameters per preset`, `PRG Name`, `Fast tbl group count`,
+`Zmem count`, `Cmem count`, `Data count` at `0xC40A`–`0xC551`). Calling it the
+live UI index space is an **inference**; what is proven is the 104-entry label
+list and the `CAB_TYPE` ordinal.
+
 ## 2. The index
 
 | # | Name | # | Name | # | Name |

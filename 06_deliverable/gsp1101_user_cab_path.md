@@ -153,11 +153,22 @@ GSP's version is the same shape.
   at `0xD7F7` is `0x1483 + R7`, where `R7` is `0x14C5` post-incremented and
   masked to `0x3F`. The `0x1480/0x1482/0x1484 + 5·R3` accesses in banks 14/15
   are `MOVC` **code-space** reads of an unrelated 5-byte table, not this buffer.
-- How `0x1483+0x00..0x3F` is filled. The block is a **generic 64-byte pump**
-  shared with the preset/parameter path (C48, which has no user cabs, carries
-  the same source-side cells); the consumer is base-parameterised (bank 3
-  `0xE960`). A dedicated `0x7A`/`0x73` receiver is still not located in either
-  8051 image. See `05_evidence/2026-12-01_gsp_block_pump.md`.
+- **The producer is the enqueue primitive, not the CAB_TYPE write.** Bank 15
+  `0xC435` / bank 14 `0xCE62` checks `base == 0x1483` and increments `0x14C3`,
+  `0x14C4`, `0x14C7`; its callers are the DSP packet builder and the DSP setup
+  block, not the parameter writer. `IRAM 0x19 = 1` is written only at
+  `0xD542`/`0xDAB7`, and the stream arm `0xD51B` is called only from
+  `b15:CF6D` (DSP boot).
+- **Setting CAB_TYPE does not start the stream.** CAB_TYPE is index 22 of the
+  value array at XRAM `0x2D7E` (cell `0x2D94`); the setter is bank 9 `0xDFE5`
+  (`0x1667 − 0x1651`, reject `≥ 0xB0`, store at `0x2D7E+index`). No
+  `index == 22` special case exists in code.
+- The `cab < 25` test at bank 0 `0xCF6D` indicates CAB_TYPE stores the **0..27
+  name index**, not the `570..626` DSP id (an inference, but a strong one).
+- The block is a **generic 64-byte pump** shared with the preset/parameter path
+  (C48, which has no user cabs, carries the same source-side cells). A
+  dedicated `0x7A`/`0x73` receiver is still not located in the GSP 8051 image;
+  see `05_evidence/2026-12-01_gsp_cab_trigger.md`.
 - Whether the GSP's `0xD070` writes also honour the `0xD06E`/`0xD070` handshake
   bits in this interrupt routine (the excerpt writes without a visible wait; the
   DSP may latch from the ISR and the wait happens elsewhere).
