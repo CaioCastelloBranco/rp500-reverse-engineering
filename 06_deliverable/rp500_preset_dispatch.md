@@ -65,8 +65,9 @@ receiver on the RP500 cannot reuse either path as-is.
 0x6A6A: 80 21      SJMP 0x6A8D
 ```
 
-`0xABD2` is the handler that, in the earlier archive's trace, reaches the storage
-driver through `0x0B4B` → `0xD8AD`. The behaviour (payload layout
+`0xABD2` is the handler that reaches the bank-15 **DSP-mailbox command emitter**
+through `0x0B4B` → `0xD8AD`. `0xD8AD` is *not* a storage driver: it pushes
+`0x10/0x5E/0x05/[arg]` through `B8C6/B8E3/B8E8` (`E800` ring). The behaviour (payload layout
 `<srcBank><srcIndex><dstBank><dstIndex><name>\0<flags>`, branch on the bank
 code) is in `rp500_preset_protocol.md` §"MOVE_PRESET".
 
@@ -75,7 +76,7 @@ So the code map is:
 ```
 MIDI frame -> dispatch 0x699E -> thunk 0x6A67 -> 0xABD2 (MOVE_PRESET)
                                                   -> 0x0B4B
-                                                  -> 0xD8AD (storage driver)
+                                                  -> 0xD8AD (DSP mailbox command)
 ```
 
 ## 3. What this settles

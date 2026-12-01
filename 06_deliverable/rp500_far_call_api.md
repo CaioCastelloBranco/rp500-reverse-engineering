@@ -132,18 +132,23 @@ was the claim that *the whole thunk block* uses `0x0399`.
 
 ## 4. Why bank 15: the service bank
 
-The 95 exports include the DSP driver (`0xB8xx`–`0xBExx`), the storage driver
-(`0xD8xx`) and the preset services. `0xD8AD` is the storage entry reached from
-bank 7:
+The 95 exports include the DSP driver (`0xB8xx`–`0xBExx`) and the preset
+services. `0xD8AD`, reached from bank 7, is a **DSP-mailbox command emitter**,
+not a storage driver:
 
 ```
 bank 7  0xABD2  MOVE_PRESET handler
 bank 7  0x0B4B  thunk: MOV DPTR,#D8AD ; LJMP 0399
-bank 15 0xD8AD  storage entry point
+bank 15 0xD8AD  pushes 0x10 / 0x5E / 0x05 / [arg] through B8C6/B8E3/B8E8
 ```
 
-`0xD8AD` in **bank 7** is unrelated code; the driver is the bank-15 copy. Bank 15
-also holds `BUSY ` (`0x520B`) and `FLERR ` (`0x524C`).
+`B8E8` maintains a 32-byte ring at XRAM `0x31:0x32 + 4..` with an XOR checksum,
+toggles status at `+0x26/+0x27`, and polls `E800` bit 7; `B8C6` sets `0x40` in
+the control cell and sends `0xF0`. `0xD8AD` then clears `0x31:0x32+0x34/0x35`.
+So the bone is a framed command channel to the far side, **not** a flash
+routine. The preset store may still sit behind that channel; the earlier
+"storage entry" label was wrong and the storage path is being re-traced
+(`rp500_storage.md`, storage agent report).
 
 ## 5. What the 95 touch
 

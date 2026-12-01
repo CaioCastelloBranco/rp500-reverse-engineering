@@ -14,6 +14,14 @@ Everything below is re-derived by
 `04_analysis_scripts/rp500_memmap.py` and `04_analysis_scripts/audit_claims.py`
 and is checked against the archived flash log.
 
+> **Correction (2026-12-01).** The S2c trail through bank 15 `0xD8AD` is
+> withdrawn: `0xD8AD` is a **DSP-mailbox command emitter** (it pushes
+> `0x10/0x5E/0x05/[arg]` through `B8C6/B8E3/B8E8`, and `B8E8` is the `E800`
+> 32-byte ring with XOR checksum). It is not a flash or serial-store routine.
+> The conclusion that the store is not firmware flash and not XRAM is unchanged;
+> the physical-store search is being re-traced from the `ERASE `/`FLERR `/`BUSY `
+> handlers instead.
+
 ---
 
 ## 1. The device's flash is 1 MB, and a firmware update rewrites all of it
@@ -166,7 +174,9 @@ class, and gdigi already speaks it.
 
 ## 8. Next step
 
-**Locate the serial store.** Read the USER branch of `MOVE_PRESET` (bank 7
-`0xABD2` → `0x0B4B` → `0xD8AD`) through to the routine that emits `ERASE ` /
-`FLERR `, and identify the physical device and its address layout. Bounded,
+**Locate the serial store — without the `0xD8AD` detour.** That routine is a
+DSP-mailbox command emitter, so the trail does not leave the 8051 there. Start
+from the handlers that emit `ERASE ` (bank 7 `0x3FBD`), `FLERR ` (bank 15
+`0x524C`) and `BUSY `, and from the bulk preset/restore service, then identify
+the physical device and its address layout. Bounded,
 static, and it answers the last storage question.
