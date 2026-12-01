@@ -429,6 +429,15 @@ feature, not a reference implementation you can rely on.
     value is sent later as an ordinary parameter and cannot index these tables.
     There is no per-cab descriptor selection. (`rp500_dsp_driver.md` §4.1,
     `agent_desc_report.md`)
+21. **The GSP's user-cab receiver is located.** The command byte is a C51
+    `switch` variable, not an immediate; the table is bank 3 `0xEC05` (31 cases,
+    `<handler_hi,handler_lo,case>`). `0x7A` → `0xF859` parses
+    `<addr32 BE><len16 BE><data>` and writes to the space selected by address
+    byte 1 (space 5 = user data, target space `0xE5`), with read-back.
+    `0x73` → `0x07E5` → bank 0 `0xDD2C` (sub-opcodes 2/5/0x10/0x30) → `0xDE60`
+    → bank 10 `0x9D8D` (ACK + store). The playback read-back into
+    `0x1483`/`0x2603` is still not demonstrated.
+    (`2026-12-01_gsp_receiver.md`)
 
 ## 8. What is still open
 
@@ -439,9 +448,10 @@ feature, not a reference implementation you can rely on.
    muxed by the EPM3032A? The schematic/CPLD netlist would settle it.
 3. **The DSP microcode/ISA.** Not in any artifact; if it lives in the ASIC’s
    ROM, the part number says it is the same core.
-4. **The RP500 user-preset physical store.** Not the firmware flash, not XRAM;
-   likely an external serial EEPROM/flash (the `ERASE `/`FLERR `/`BUSY `
-   strings are a serial driver’s).
+4. **The RP500 user-preset physical store.** It is the **2 MB SST29AL016**
+   (U26), not a serial EEPROM: the 1 MB update map leaves 1 MB spare and the
+   app carries an SST erase/program/read driver (bank 15 `0xA298`/`0xA34A`/
+   `0xA3C2`). Open: the exact preset range and the indirect call edge.
 5. **The bootloader’s validation/format.** Static analysis still open.
 6. **A complete code map.** This is the new project.
 
@@ -497,7 +507,8 @@ Name and document:
    (`0x39`), the 12-message dispatch table.
 4. **UI / menu**: cab list, parameter screens, test mode (`DSP ON`,
    `DSPBYP`, `DSP 3`, `DSP 4`).
-5. **Storage**: the user-preset store, the `ERASE `/`FLERR `/`BUSY ` driver.
+5. **Storage**: the exact preset range/record size and the indirect call edge
+   to the SST driver (device, driver and 1 MB spare are known).
 6. **USB / MIDI**: TAS1020B interface, the MIDI dispatch, SysEx.
 7. **Cab engine**: the factory cab table, the parameter descriptors, the
    user-cab path.

@@ -793,6 +793,28 @@ check("RP500 parameter index: slot 0 WAH_ONBY, slot 25 CAB_TYPE, slot 103 LFO2_W
       _ad_b6[0xC563 + 18 * 25:0xC563 + 18 * 25 + 9] == b"CAB_TYPE\x00" and
       _ad_b6[0xC563 + 18 * 103:0xC563 + 18 * 103 + 9] == b"LFO2_WAVE")
 
+# --- SST29AL016 flash driver (agent_storage, 2026-12-01) -----------------
+_sst = _rp[15 * 0x10000:16 * 0x10000]
+check("RP500 SST sector-erase sequence at bank15 0xA2B6",
+      _sst[0xA2B6:0xA2D8] == bytes.fromhex(
+          "90 aa aa 74 aa f0 90 55 55 74 55 f0 90 aa aa 74 80 f0 "
+          "74 aa f0 90 55 55 74 55 f0 74 30 8c 83 8d 82 f0"))
+check("RP500 SST word-program sequence at bank15 0xA37F",
+      _sst[0xA37F:0xA398] == bytes.fromhex(
+          "90 aa aa 74 aa f0 90 55 55 74 55 f0 90 aa aa 74 a0 f0 "
+          "8c 85 8d 84 d0 e0 f0"))
+_sst_refs = 0
+for _k in range(16):
+    _b = _rp[_k * 0x10000:(_k + 1) * 0x10000]
+    for _a in (0xA298, 0xA34A, 0xA3C2):
+        for _op in (0x12, 0x02, 0x01, 0x11):
+            _sst_refs += _b.count(bytes([_op, _a >> 8, _a & 0xFF]))
+check("the SST driver has no static call/jump reference", _sst_refs == 0,
+      str(_sst_refs))
+check("board photo of the SST29AL016 flash is archived",
+      os.path.exists(os.path.join(ROOT, "05_evidence", "board",
+                                  "10_flash_SST29AL016J.jpg")))
+
 # ----------------------------------------------------------------- [13] ----
 print("\n[13] Archive hygiene")
 for f in ("00_master/README_FIRST.md", "00_master/PROJECT_STATE.md",

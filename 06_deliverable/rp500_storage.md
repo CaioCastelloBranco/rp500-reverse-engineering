@@ -3,12 +3,16 @@
 **Question:** the RP500 stores 100 user presets and 100 factory presets. A user
 cab would have to live somewhere too. Where?
 
-**Answer:** **not in the RP500's flash and not in RAM.** The device has a
-**bulk preset service** with several storage back-ends; "save preset" is one
-`MOVE_PRESET` message (`0x39`), and its framing is now known exactly
-(`rp500_preset_protocol.md`). The user bank's physical store is still open —
-it is *not* the firmware flash and *not* XRAM, and the leading candidate is a
-**serial (SPI/I²C) device**, which the XDATA map cannot see.
+**Answer (corrected 2026-12-01):** the board has **one** non-volatile device,
+**U26 = SST29AL016J70TFI02, 2 MB**. The firmware's update map covers 1 MB; the
+other 1 MB is outside it and is where a user bank can live. The application
+image contains a complete SST sector-erase / word-program / read driver
+(banks 14 and 15, byte-identical), so this is not an updater-only capability.
+See `05_evidence/2026-12-01_rp500_flash.md`.
+
+The earlier "not in flash / serial EEPROM" answer was true only of the **1 MB
+code region**; it is superseded. The preset service and its `MOVE_PRESET`
+(`0x39`) framing remain as documented in `rp500_preset_protocol.md`.
 
 Everything below is re-derived by
 `04_analysis_scripts/rp500_memmap.py` and `04_analysis_scripts/audit_claims.py`
@@ -158,13 +162,14 @@ class, and gdigi already speaks it.
 
 ## 7. What is *not* proved here (honest limits)
 
-- **Where the user bank physically lives is still open.** It is *not* the
-  firmware flash and *not* XRAM (both measured), but the serial-back-end
-  hypothesis is a *hypothesis*: no SPI/I²C driver was located. This is the
-  single biggest open item after the DSP gate.
-- The `MOVE_PRESET` **USER branch was not followed to the store.** It goes
-  bank 7 `0xABD2` → `LCALL 0B4B` (with `R7 = 0x3B`) → target `0xD8AD`; **this is the `0x3A` handler, not `MOVE_PRESET`**; the
-  trail stops there.
+- **The device and driver are identified.** U26 is a 2 MB SST29AL016; the
+  1 MB update map leaves 1 MB spare, and the app carries the SST driver at
+  bank 15 `0xA298` (erase) / `0xA34A` (program) / `0xA3C2` (read). The driver
+  has **zero** static callers — it is reached through runtime service
+  pointers. Open: the exact preset range/record size and that indirect edge.
+- The `MOVE_PRESET` **trail was misattributed.** `0xABD2` is message `0x3A`,
+  not `0x39`; it reaches `0xD8AD`, a DSP-mailbox emitter. The true MOVE path is
+  `0x39` → `0x8BCD` → `0xB8DA` (`rp500_preset_dispatch.md`).
 - **S2's first answer ("inside the AudioDNA2") was wrong** — it rested on
   "no external device", which the MOVX map cannot establish. Recorded here
   rather than quietly dropped.
@@ -174,9 +179,8 @@ class, and gdigi already speaks it.
 
 ## 8. Next step
 
-**Locate the serial store — without the `0xD8AD` detour.** That routine is a
-DSP-mailbox command emitter, so the trail does not leave the 8051 there. Start
-from the handlers that emit `ERASE ` (bank 7 `0x3FBD`), `FLERR ` (bank 15
-`0x524C`) and `BUSY `, and from the bulk preset/restore service, then identify
-the physical device and its address layout. Bounded,
+**Locate the preset range.** The device (2 MB SST29AL016) and the driver
+(bank 15 `0xA298`/`0xA34A`/`0xA3C2`) are known. Follow the true MOVE path
+(`0x39` → `0x8BCD` → `0xB8DA`) and the SST runtime service pointers to the
+exact sector/record layout. Bounded,
 static, and it answers the last storage question.

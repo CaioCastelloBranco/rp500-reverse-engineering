@@ -66,7 +66,7 @@ Seven pages, one per subsystem, each with addresses + a reproducing script:
 2. DSP driver (`0xD070` stream, `0xD06E` handshake, `0xE000`, descriptor) — 2 d
 3. Preset/bulk protocol (gdigi IDs, `MOVE_PRESET`) — 1.5 d
 4. UI/menu (cab list, test mode strings) — 1.5 d
-5. Storage (`ERASE `/`FLERR `/`BUSY ` serial driver) — 1.5 d
+5. Storage (2 MB SST29AL016; driver found; exact preset map) — 0.5 d
 6. USB/MIDI (TAS1020B side, MIDI dispatch) — 1 d
 7. Cab engine (factory table, descriptors, user-cab path) — 1 d
 - **Depends on:** Phase 1 tables.
@@ -147,7 +147,7 @@ Three sub-questions, in order of cheapness:
 | 2 | Banks 14 and 0 (the two other first-class banks) | cross-check the driver |
 | 3 | Remaining banks, one pass | full function inventory |
 | 4 | Boot/init page | Phase 2 starts |
-| 5 | Storage page (the open S2c question) | one more subsystem closed |
+| 5 | Storage page (device + driver identified; exact map open) | one more subsystem closed |
 
 ---
 

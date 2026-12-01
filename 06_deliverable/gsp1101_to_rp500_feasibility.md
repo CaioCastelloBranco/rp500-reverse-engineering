@@ -210,7 +210,7 @@ The two images share some 8051 routines and the cab vocabulary, but they are dif
 1. **Cab table**: extend the RP500 cab table (bank 4, `0x43486`) by 10 entries (indices 30–39) and add display names.
 2. **Preset/global data**: add a user-cab index field and validation (0–9) to the preset/global structures.
 3. **Transport**: use the RP500's **own** preset protocol — `RECEIVE_PRESET_PARAMETERS` (`0x2D`) to fill the edit buffer, `MOVE_PRESET` (`0x39`) to commit a slot. It is already implemented in the firmware (dispatch table at bank 7 `0x698D`, all 12 gdigi IDs present) and **gdigi is a working client**. No new message class and no Super7/checksum layer.
-4. **Storage**: **not a host-side task.** The RP500's flash is 1 MB and a firmware update rewrites all of it; there is no XRAM store. Slots are kept by the **device** (the physical medium is still being pinned — `rp500_storage.md` §4, S2c). The host must not add a flash-write primitive for records.
+4. **Storage**: **not a host-side task.** The part is a 2 MB SST29AL016; the 1 MB update map leaves 1 MB spare, and the app already contains an SST erase/program/read driver (bank 15 `0xA298`/`0xA34A`/`0xA3C2`). Slots are kept by the **device**; the host must not add a flash-write primitive. The exact preset range/record size is still open (`2026-12-01_rp500_flash.md`).
 5. **Device UI**: add menu text/selection for the new slots.
 6. **Editor**: reuse **gdigi** (`07_open_source_tools/gdigi/`) rather than building one — it already speaks the protocol. The supplied updater remains GSP1101-only for the GSP path; for the RP500 the updater is only needed to ship firmware.
 
@@ -250,7 +250,7 @@ commit, Super7 packing and checksum (§11.7). The device-side service strings
 |-----------|-----------------------------------|-------|
 | Locate/extend cab table | High | Same 25 speaker-model vocabulary; RP500 table is easy to extend |
 | Add user-cab command | **High** | the RP500's own protocol is recovered (`MOVE_PRESET` 0x39, `0x2D`); all 12 gdigi message IDs are in its dispatch table — see `rp500_preset_protocol.md` |
-| Storage for 10 slots | **Not host-side** | no free flash (1 MB, fully rewritten) and no XRAM store; the device keeps the slots. Medium risk until the medium is pinned (S2c) |
+| Storage for 10 slots | **Not host-side** | 1 MB spare outside the 1 MB update map, with an in-application SST driver; the device keeps the slots. Exact preset range still open (S2c) |
 | Device UI/menu | Medium | 8051 display code, but doable |
 | RP500 editor + IR converter | **Solved** | format fully recovered from `JUserCabUpdater vC59.exe` (§11); **gdigi already speaks the protocol**, so no editor needs writing |
 | DSP convolution/IR engine | **Low / unverified** | the gate: G1 (accepts a length-bounded block?) and G2 (convolves with it?). No DSP microcode/toolchain |
@@ -653,8 +653,8 @@ The handshake reply is parsed by `FUN_0040a260`, which fills the flag at `this+0
 Notes and limits:
 
 - The firmware-update path is a **different** protocol: `JUpdater Gsp1101vC63.exe` `FUN_00403350` uses commands `0x7B` (erase/flash page), `0x78` and `0x79`, not `0x7A`/`0x73`. User-cab upload and firmware update do not share opcodes.
-- No application-side receiver for `0x7A`/`0x73` has been located in either 8051 image. A byte scan of bank 15 in `gsp1101_vC20` and `rp500_v20` for `MOV A,#7Ah` / `#73h` clusters produced only unrelated sites, and the GSP `USER_CAB %D` string at `0xF3338` has no direct code xref (it is reached indirectly through the diagnostic string table).
-- The RP500 image contains **no** `USER_CAB`, `User Cab`, `USER %d` or `CAB_EN` string at all, so it has no user-cab command branch to point at. Whatever `0x7A` handling the GSP1101 has, the RP500 does not obviously share it.
+- **The receiver is now located — the old negative was a search artefact.** C63's command byte is a C51 `switch` variable, not an immediate: the table is at bank 3 `0xEC05` (31 cases, `<handler_hi,handler_lo,case>`), `0x7A → 0xEC96 → 0xF859` (32-bit address → XRAM `0x147F..0x1482`, space `< 0x0F`, space 5 = user data), and `0x73 → 0xED02 → 0x07E5 → bank 0 0xDD2C → 0xDE60 → bank 10 0x9D8D` (ACK + store). Full chain: `05_evidence/2026-12-01_gsp_receiver.md`.
+- The RP500 image contains **no** `USER_CAB`, `User Cab`, `USER %d` or `CAB_EN` string. Its own `0x7A` is the firmware-updater block write (`0x9192`), not the GSP's user-cab write; the opcodes collide, the handlers do not (`rp500_preset_dispatch.md`).
 
 ---
 
@@ -816,8 +816,8 @@ Do **not** start by writing the host patch. The DSP question can be answered wit
 ### 13.3 What is still unresolved
 
 - **The DSP gate.** G1: does the AudioDNA2 accept a length-bounded, `0xF5`-terminated block? G2: does it convolve with it? Nothing static answers this; roadmap S3.
-- **The preset medium (S2c).** The user bank's physical store is narrowed to the true `MOVE_PRESET` path (bank 7 `0x39` → `0x8BCD` → `0xB8DA`); the `0xABD2` → `0xD8AD` path is message `0x3A` but not yet identified.
-- **The GSP's Jcabinet receiver.** The framing is complete (§11.7) but no `0x7A`/`0x73` handler was located in either GSP 8051 image. *(This no longer blocks the RP500 port — the RP500 uses its own protocol — but it remains an open question about the GSP.)*
+- **The preset medium (S2c).** The device is identified: a 2 MB SST29AL016, with 1 MB outside the update map and an in-application erase/program/read driver. Still open: the exact preset range/record size and the indirect call edge (`2026-12-01_rp500_flash.md`).
+- **The GSP's Jcabinet receiver is mapped, but not its playback.** Upload framing and the `0x7A`/`0x73` handlers are located (`2026-12-01_gsp_receiver.md`). Still missing is the store → `0x1483`/`0x2603` read-back: no storage-service call site touches the stream cells. *(The RP500 port does not depend on this; it uses its own protocol.)*
 
 ### 13.4 If the DSP gate fails
 
