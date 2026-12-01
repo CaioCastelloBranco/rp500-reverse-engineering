@@ -58,7 +58,7 @@ SHA-256 verified, `rp500_v20.bin` pinned hash matched. Tool versions recorded.
 ### Phase 2 — subsystem map (8–10 days)
 **Progress:** boot/banking page written (`06_deliverable/rp500_boot_banking.md`);
 DSP driver page done (`06_deliverable/rp500_dsp_driver.md`); preset/MIDI dispatch
-page written (`06_deliverable/rp500_preset_dispatch.md`, 25-entry table at bank 7
+page written (`06_deliverable/rp500_preset_dispatch.md`, 31-case table at bank 7
 `0x698D`).
 
 Seven pages, one per subsystem, each with addresses + a reproducing script:
