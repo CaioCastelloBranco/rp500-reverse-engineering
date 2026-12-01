@@ -47,6 +47,10 @@ public class ApplySymbols extends GhidraScript {
                 Function f = getFunctionAt(a);
                 if (f == null) {
                     if (getInstructionAt(a) == null) {
+                        if (getInstructionContaining(a) != null) {
+                            skipped++;
+                            continue;
+                        }
                         DisassembleCommand cmd = new DisassembleCommand(a, null, true);
                         cmd.applyTo(currentProgram, monitor);
                     }

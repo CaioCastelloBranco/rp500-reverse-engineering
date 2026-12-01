@@ -40,6 +40,12 @@ public class SeedBank15 extends GhidraScript {
                     continue;
                 }
                 if (getInstructionAt(a) == null) {
+                    // never start an instruction inside an existing one: that
+                    // creates an overlap the decompiler cannot handle
+                    if (getInstructionContaining(a) != null) {
+                        skipped++;
+                        continue;
+                    }
                     DisassembleCommand cmd = new DisassembleCommand(a, null, true);
                     cmd.applyTo(p, monitor);
                 }

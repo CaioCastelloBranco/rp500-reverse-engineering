@@ -191,8 +191,15 @@ RP1000 simultaneously, in banks 8–13 only.
 - The RP1000/RP355 bank 0 begins with a product header (`32 …`) rather than the
   `EA` stub; the descriptor rule was verified against banks 1…15. Bank-0
   comparisons may be less complete.
-- GSP C63 was swept on the corrected extraction (bodies at `k·0x10008`), so its
-  addresses are 8 higher than any quoted against the old convention. Its
+- **Seed validity (found 2026-12-01).** Some seeds land **inside** an existing
+  instruction; the seeder used to disassemble them anyway, producing overlapping
+  instructions that make the decompiler fail (examples: bank 11 `0xEA5E/0xEA5F`,
+  `0x6EF5/0x6EF7`). `SeedBank15.java` and `ApplySymbols.java` now refuse to
+  start an instruction inside another. The inventories in this session were
+  produced before the guard, so a small number of entries are affected; a
+  regeneration will drop them.
+- **GSP C63 was swept on the corrected extraction** (bodies at `k·0x10008`), so
+  its addresses are 8 higher than any quoted against the old convention. Its
   inventory is `2026-12-01_c63_inventory.tsv`.
 
 ## 6. Next
