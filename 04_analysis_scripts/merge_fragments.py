@@ -111,6 +111,9 @@ def main():
 
     print("\ntotal: %d entries -> %d logical functions (%d edges)"
           % (total_entries, total_logical, total_edges))
+    if total_entries == 0:
+        print("no functions parsed - check the log pattern and paths")
+        return 1
     print("reduction: %.1f%%" % (100.0 * (1 - total_logical / total_entries)))
     print("wrote %s" % args.out)
     return 0

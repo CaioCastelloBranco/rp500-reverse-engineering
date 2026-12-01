@@ -66,8 +66,13 @@ def main():
                     help="explicit extra seed addresses (hex), image-specific")
     args = ap.parse_args()
 
-    img_path = args.image if os.path.isabs(args.image) else os.path.join(
-        ROOT, "01_source_firmware", args.image)
+    if os.path.isabs(args.image):
+        img_path = args.image
+    else:
+        # accept both a bare name and a path relative to the repo root
+        cand_root = os.path.join(ROOT, args.image)
+        cand_fw = os.path.join(ROOT, "01_source_firmware", args.image)
+        img_path = cand_root if os.path.exists(cand_root) else cand_fw
     raw = open(img_path, "rb").read()
     stem = os.path.splitext(os.path.basename(img_path))[0]
     if not args.out:

@@ -75,6 +75,23 @@ RP355 has 11 banks and ~22 % less code, consistent with a lower-tier product.
 
 ## 4. How much code is shared
 
+### 4.0 GSP revisions: the transport predates the feature (re-verified)
+
+Measured directly on the bytes, both images:
+
+| | GSP v11 (oldest) | GSP C63 (IR build) |
+|---|---:|---:|
+| `0xD070` stores | **34** | **34** |
+| `0xF5` terminators | **34** | **34** |
+| shape | 2 per bank, 3 in banks 14/15 | same |
+| index cell | `0x2164` | `0x24FD` |
+| length cell | `0x1F5D` | `0x2704` |
+| source base | `0x2063` + index | `0x2603` + index |
+
+Same transport, moved cells. This confirms in the corrected coordinates what
+the earlier archive concluded: **C54/C63 added the host-side feature, not the
+DSP primitive.**
+
 Instruction-body hashes (≥ 8 bytes, so tiny thunks do not dominate):
 
 | Pair | Shared bodies | Share of A | Share of B |
