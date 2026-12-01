@@ -152,6 +152,8 @@ The remaining 84 entries do not touch the DSP at all: preset/UI/data services.
 
 ```powershell
 python 04_analysis_scripts\far_call_targets.py --inventory 05_evidence\2026-12-01_rp500_inventory_122.tsv --emit-seeds seeds.txt
+# or, integrated into the sweep (recommended):
+python 04_analysis_scripts\bank_sweep.py --image rp500_v20.bin --banks 15 --far-call-service-bank 15
 ```
 
 ## 7. Next

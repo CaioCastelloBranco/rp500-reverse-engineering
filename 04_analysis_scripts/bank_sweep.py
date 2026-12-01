@@ -64,6 +64,10 @@ def main():
     ap.add_argument("--keep-logs", action="store_true")
     ap.add_argument("--extra-seeds", nargs="*", default=[],
                     help="explicit extra seed addresses (hex), image-specific")
+    ap.add_argument("--far-call-service-bank", type=int, default=None,
+                    help="seed this bank with every far-call thunk target")
+    ap.add_argument("--far-call-trampoline", default="0399",
+                    help="trampoline address used by the far-call thunks")
     args = ap.parse_args()
 
     if os.path.isabs(args.image):
@@ -75,6 +79,18 @@ def main():
         img_path = cand_root if os.path.exists(cand_root) else cand_fw
     raw = open(img_path, "rb").read()
     stem = os.path.splitext(os.path.basename(img_path))[0]
+
+    far_targets = set()
+    if args.far_call_service_bank is not None:
+        tn = int(args.far_call_trampoline, 16)
+        tpat = bytes([0x02, (tn >> 8) & 0xFF, tn & 0xFF])
+        for k in range(len(raw) // BANK):
+            b = raw[k * BANK:(k + 1) * BANK]
+            for j in range(3, len(b) - 2):
+                if b[j:j + 3] == tpat and b[j - 3] == 0x90:
+                    far_targets.add((b[j - 2] << 8) | b[j - 1])
+        print("far-call targets: %d (seeded into bank %d)"
+              % (len(far_targets), args.far_call_service_bank))
     if not args.out:
         args.out = os.path.join(ROOT, "05_evidence",
                                 "2026-12-01_%s_sweep.tsv" % stem)
@@ -95,7 +111,10 @@ def main():
 
         seeds_path = os.path.join(TMP, "%s_seeds.txt" % stem)
         with open(seeds_path, "w", encoding="utf-8", newline="\n") as fh:
-            for s in seeds_for(data, args.extra_seeds):
+            seeds = set(seeds_for(data, args.extra_seeds))
+            if bank == args.far_call_service_bank:
+                seeds |= far_targets
+            for s in sorted(seeds):
                 fh.write("%04X\n" % s)
 
         imp_log = os.path.join(TMP, "%s_%02d_import.log" % (stem, bank))
