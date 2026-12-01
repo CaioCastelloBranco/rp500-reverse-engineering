@@ -80,6 +80,8 @@ The GSP cab tool uses the same `0x7A`, but against the **user-data window**
 against the **firmware flash** and a `0x7B` end. **Same opcode, different
 address space/mode.**
 
+> **Correction (2026-12-01).** The GSP receiver was subsequently located: the command byte is a C51 `switch` variable, with the table at bank 3 `0xEC05` (`0x7A → 0xF859`, `0x73 → 0x07E5`). See `2026-12-01_gsp_receiver.md`. The RP500's `0x7A` remains the firmware-updater block write.
+
 ---
 
 ## 4. The DSP picture is unchanged

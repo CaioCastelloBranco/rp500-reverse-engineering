@@ -158,15 +158,13 @@ Combined with gdigi's `PRESETS_MEDIA_CARD` (3) and `PRESETS_EXTERNAL` (6)
 banks, the platform clearly has **more than one persistent back-end**, and the
 RP500's user bank is one of them. The honest statement is therefore:
 
-> The RP500 has **no MOVX-visible store**, but that does not rule out a
-> serial one. The platform has at least three kinds of preset back-end
-> (system, user, media-card/external) and the device implements at least two
-> of them.
+> The RP500's store is **U26, a 2 MB SST29AL016**; the 1 MB update map leaves
+> 1 MB spare, and the application carries a full SST driver
+> (`2026-12-01_rp500_flash.md`). The serial-EEPROM hypothesis is withdrawn.
 
-So the user-preset store is most likely an **external serial flash/EEPROM**
-driven from bank 7 — not XRAM, and not the AudioDNA2 as S2 first suggested.
-That is a **revision**, not a confirmation, and it is the one place where the
-gdigi evidence overrules my earlier deduction.
+The `ERASE `/`FLERR `/`BUSY ` strings belong to the SST driver, not to a
+bit-banged bus. What remains open is the exact preset range/record size and the
+indirect call edge from `0xB8DA` to the SST driver.
 
 ## 6. Next step
 

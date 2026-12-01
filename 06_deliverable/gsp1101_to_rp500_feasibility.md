@@ -201,11 +201,11 @@ The two images share some 8051 routines and the cab vocabulary, but they are dif
 
 ### Host side (solvable, and now specified)
 
-> **Status 2026-11-11.** Items 3, 4 and 6 below were rewritten after the
-> storage and protocol work: the RP500 has **no free flash sector** to store
-> records in, and its service code is a **numeric-ID dispatcher in bank 7**, not
-> the GSP's text-named flow in bank 15. See `rp500_storage.md` and
-> `rp500_preset_protocol.md`.
+> **Status 2026-12-01.** The storage premise is corrected: the part is a
+> 2 MB SST29AL016, the 1 MB update map leaves 1 MB spare, and the app
+> carries an SST driver (`2026-12-01_rp500_flash.md`). The service code is
+> still a **numeric-ID dispatcher in bank 7** (`0x698D`), not the GSP's
+> text-named flow.
 
 1. **Cab table**: extend the RP500 cab table (bank 4, `0x43486`) by 10 entries (indices 30–39) and add display names.
 2. **Preset/global data**: add a user-cab index field and validation (0–9) to the preset/global structures.
@@ -737,7 +737,7 @@ channel that the RP500 firmware does not implement** (§13.10).
 |-----------|--------|
 | Cab table / UI / 10 slots | Feasible — same table shape as C63 |
 | Preset transport | **Solved** — the RP500's own protocol; `MOVE_PRESET` (0x39) framing recovered, all 12 gdigi IDs present (`rp500_preset_protocol.md`) |
-| Storage of the 10 records | **Not host-side** — no free flash and no XRAM store; the device owns it (`rp500_storage.md`). Medium risk until the medium is pinned (S2c) |
+| Storage of the 10 records | **Not host-side** — 1 MB spare outside the update map, with an in-app SST driver; the device owns it. Exact range open (S2c) |
 | IR file format / conversion | **Solved** — §11 gives the exact 2048-byte record |
 | Host→device transport (GSP) | **Solved** — handshake + `0x7A` chunks + `0x73` commit, Super7 packing (§11.6–11.7) |
 | Deployment (reflash) | Known in principle — `.DigBin` repack + `UpdateTargets.xml` (§10) |
@@ -828,7 +828,7 @@ Do **not** start by writing the host patch. The DSP question can be answered wit
 
 - C63/C48/C59 are **unofficial** builds by a former employee, released after EOL. There is no vendor toolchain, no source, and no support; treat every finding as reverse-engineered fact, not documented behaviour.
 - The `.DigBin` container has **no checksum or signature**. Recovery is nevertheless expected to be safe: per the author of the open-source RP500 uploader, a firmware image that does not work causes the unit to fall back to the bootloader's flashing process. That claim is **reported, not experimentally tested** — deliberately flashing a broken image to prove it is not part of the plan, because it risks the unit for information obtainable by static analysis of the bootloader. Mitigation is procedural instead: keep a known-good `rp500V20.DigBin`, keep every build a minimal delta from stock, and validate new code in an emulator before flashing.
-- The GSP1101 store path warns that an interrupted cabinet write forces a factory reset. *(Superseded 2026-11-11: the RP500 port does **not** write flash — there is no free flash and the device owns preset storage (`rp500_storage.md`). The atomicity requirement therefore lands on the device's own store, not on ours.)*
+- The GSP1101 store path warns that an interrupted cabinet write forces a factory reset. *(Superseded 2026-12-01: the RP500 has 1 MB spare outside the update map and an in-app SST driver, but the port still should not add a host-side flash writer; the device owns preset storage. The atomicity requirement lands on the device's own store.)*
 
 ---
 
