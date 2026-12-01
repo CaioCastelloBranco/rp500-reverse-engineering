@@ -53,7 +53,9 @@ gets a reproducing script.
 | `rp1000V10/V11/V12.bin` | 1,048,688 | flat | sibling platform |
 | `rp355V11/V13/V14.bin` | 720,968 | flat, 11 banks | sibling platform |
 
-**C48/C63 extraction:** `payload16(img) = join(img[k*0x10008+8 : k*0x10008+0x10008] for k in range(16))`.
+**C48/C63 extraction:** `payload16(img) = join(img[k*0x10008 : k*0x10008+0x10000] for k in range(16))`.
+(The 8-byte descriptor follows each body; an earlier note used `+8` and was 8
+bytes off — see §4.2 and `check_gsp_layout.py`.)
 All bank-body offsets in the analysis assume this extraction.
 
 **Container:** `.DigBin` is `>II` records of `(address, length)` plus a payload,
@@ -199,6 +201,16 @@ Common to RP500 and GSP1101:
 - The **oldest build (v11)** already has the identical transport, with the
   cells merely moved: length `0x2164`, index `0x1F5D`, command `0x2B4F`,
   source `0x2063 + index`. **The transport predates the user-cab feature.**
+
+> **Coordinate note (2026-12-01).** The instruction addresses in this subsection
+> were quoted against an extraction shifted 8 bytes into each GSP bank body.
+> The bodies actually start at `k·0x10008`, so **add 8 to every instruction
+> address here** (e.g. the C63 source build is at `0x2F46`, not `0x2F3E`).
+> Encoded CPU values — source bases and XRAM cells like `0x2603` — are unchanged.
+> Proof: `04_analysis_scripts/check_gsp_layout.py`. Several older scripts
+> (`compare_blocks_final.py`, `prove_claims.py`, `audit_claims.py`) still use the
+> `+8` extraction, so their GSP addresses are 8 low for the same reason; their
+> *values* remain valid.
 
 ### 4.3 Two-chip test (2026-11-12)
 
@@ -354,6 +366,24 @@ feature, not a reference implementation you can rely on.
     was recovered after a failed experiment by external U26 programming.
 11. **The `FFFF:FFFE` DFU is the TAS1020B’s ROM bootloader**, targeting its own
     I²C EEPROM — not the firmware flash U26.
+12. **Every product in the corpus is Keil C51** (not SDCC): runtime at RP500
+    `0x0F9E`, RP1000 `0x0F7C`, RP355 `0x100E`, GSP C63 `0x1238`; ~65 routines per
+    bank, replicated. The C51 runtime accounts for 1,118 named RP500 functions
+    (`2026-12-01_keil_c51.md`).
+13. **Only RP500 and RP1000 share a codebase.** 44 % of their distinct bodies are
+    byte-identical (21 % of bytes), and 95.7 % of those sit at the same address.
+    Banks **8–13 are shared platform**; banks 0–7 and 14–15 are product,
+    including the DSP driver banks (`2026-12-01_cross_product.md`).
+14. **RP355 and the GSP1101 are separate codebases.** Each shares only the C51
+    runtime with RP500/RP1000 (~2–3 %). **GSP v11 → C63 is also a full rebuild**
+    (2.9 % shared), so GSP revisions cannot be diffed byte-wise; the transport
+    matches only structurally (34 stores, 34 terminators, moved cells).
+15. **The RP500 core is 8052-class**: serial, timer 1, timer 2 and an additional
+    interrupt source are enabled (`IE=0x38`/`0x14`, `SETB ET2`, bit `0xAE`).
+16. **The GSP bank bodies start at `k·0x10008`, not `k·0x10008+8`.** GSP
+    instruction addresses quoted in this document's earlier sections are 8 bytes
+    low; encoded CPU values (bases, cells) are unaffected. Proof:
+    `check_gsp_layout.py`.
 
 ## 8. What is still open
 
