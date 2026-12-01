@@ -65,7 +65,22 @@ single instruction is read. Bank 5 and bank 7 look like the arithmetic heart of
 the product; banks 14/15 look like the DSP parameter path (consistent with the
 driver living there).
 
-## 5. Next targets
+## 5. First read of the heaviest caller (`b5:0x87ED`)
+
+Decompiled with `DecompileAt.java`. It is a floating-point routine that:
+
+- reads/writes float temporaries in XRAM `0xFCE7–0xFCFA` and `0xFCDB–0xFCDE`;
+- multiplies by `0x3F800000` (= `1.0f`) and `0x39800000`;
+- calls `_TAN` and `_COS`, then stores float results to XRAM `0xFB4E` and
+  `0xFB5A`;
+- divides by a phase/angle value and subtracts `1.0` before the `_COS` call.
+
+That shape — tangent for a slope, cosine of a phase, 1.0 offsets, float output
+buffers — is consistent with a **modulated filter / phase coefficient
+generator** (phaser, flanger or a swept EQ), not with the cabinet model itself.
+It is **not yet named**; the claim is structural, not semantic.
+
+## 6. Next targets
 
 1. Decompile `b5:0x87ED`, `b7:0x85A9`, `b5:0x7A34` — name what they compute
    (cab/EQ coefficient generation is the leading hypothesis).
