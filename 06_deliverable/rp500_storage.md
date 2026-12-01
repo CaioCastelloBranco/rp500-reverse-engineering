@@ -163,7 +163,7 @@ class, and gdigi already speaks it.
   hypothesis is a *hypothesis*: no SPI/I²C driver was located. This is the
   single biggest open item after the DSP gate.
 - The `MOVE_PRESET` **USER branch was not followed to the store.** It goes
-  bank 7 `0xABD2` → `LCALL 0B4B` (with `R7 = 0x3B`) → target `0xD8AD`; the
+  bank 7 `0xABD2` → `LCALL 0B4B` (with `R7 = 0x3B`) → target `0xD8AD`; **this is the `0x3A` handler, not `MOVE_PRESET`**; the
   trail stops there.
 - **S2's first answer ("inside the AudioDNA2") was wrong** — it rested on
   "no external device", which the MOVX map cannot establish. Recorded here

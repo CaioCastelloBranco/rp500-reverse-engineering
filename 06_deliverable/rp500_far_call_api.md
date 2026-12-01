@@ -133,11 +133,11 @@ was the claim that *the whole thunk block* uses `0x0399`.
 ## 4. Why bank 15: the service bank
 
 The 95 exports include the DSP driver (`0xB8xx`–`0xBExx`) and the preset
-services. `0xD8AD`, reached from bank 7, is a **DSP-mailbox command emitter**,
+services. `0xD8AD`, reached from bank 7 via message `0x3A`, is a **DSP-mailbox command emitter**,
 not a storage driver:
 
 ```
-bank 7  0xABD2  MOVE_PRESET handler
+bank 7  0x3A    message 0x3A (DSP-mailbox command, not MOVE_PRESET)
 bank 7  0x0B4B  thunk: MOV DPTR,#D8AD ; LJMP 0399
 bank 15 0xD8AD  pushes 0x10 / 0x5E / 0x05 / [arg] through B8C6/B8E3/B8E8
 ```

@@ -749,17 +749,26 @@ check("C63 0x1480 table is 5-byte strided and read with MOVC",
       _b15c[0x4256:0x4265] ==
       bytes.fromhex("75 f0 05 a4 24 80 f5 82 e4 34 14 f5 83 e4 93"))
 _b7 = _rp[7 * 0x10000:8 * 0x10000]
-_rows = {_b7[0x699E + 3 * _i]: (_b7[0x699E + 3 * _i + 1] << 8) |
-         _b7[0x699E + 3 * _i + 2] for _i in range(25)}
-check("RP500 MIDI dispatch has 25 entries and ends 7F 00 00",
-      len(_rows) == 25 and _b7[0x69E9:0x69EC] == bytes.fromhex("7f 00 00"))
-check("RP500 dispatch maps 0x7A to the unsupported stub 0x6A93",
-      _rows.get(0x7A) == 0x6A93 and
-      _b7[0x6A93:0x6A97] == bytes.fromhex("a8 38 76 ff"))
-check("RP500 0x73 is a mode selector (values 4/12), not the GSP commit",
-      _rows.get(0x73) == 0x6A3F and
-      _b7[0x6A3F:0x6A42] == bytes.fromhex("12 ea 25") and
-      _b7[0xEA2E:0xEA31] == bytes.fromhex("24 fc 60"))
+_p, _tbl = 0x698D, {}
+while True:
+    _hi, _lo, _case = _b7[_p], _b7[_p + 1], _b7[_p + 2]
+    if _hi == 0 and _lo == 0:
+        _default = (_b7[_p + 2] << 8) | _b7[_p + 3]
+        break
+    _tbl[_case] = (_hi << 8) | _lo
+    _p += 3
+check("RP500 dispatch: 31 cases at 0x698D, default 0x6A99",
+      len(_tbl) == 31 and _default == 0x6A99 and _p == 0x69EA,
+      "%d %04X" % (len(_tbl), _default))
+check("RP500 0x2D/0x39/0x3A map to B80C/8BCD/ABD2",
+      _tbl.get(0x2D) == 0x6A5D and _b7[0x6A5D:0x6A60] == bytes.fromhex("12 b8 0c") and
+      _tbl.get(0x39) == 0x6A62 and _b7[0x6A62:0x6A65] == bytes.fromhex("12 8b cd") and
+      _tbl.get(0x3A) == 0x6A67 and _b7[0x6A67:0x6A6A] == bytes.fromhex("12 ab d2"))
+check("RP500 0x7A has a real block-write handler (0x6A44 -> 9192)",
+      _tbl.get(0x7A) == 0x6A44 and _b7[0x6A44:0x6A47] == bytes.fromhex("12 91 92"))
+check("RP500 0x73/0x74 map to A328/EA25",
+      _tbl.get(0x73) == 0x6A3A and _b7[0x6A3A:0x6A3D] == bytes.fromhex("12 a3 28") and
+      _tbl.get(0x74) == 0x6A3F and _b7[0x6A3F:0x6A42] == bytes.fromhex("12 ea 25"))
 
 # --- fixed DSP init and parameter index (agent_desc, 2026-12-01) ---------
 _ad15 = _rp[15 * 0x10000:16 * 0x10000]

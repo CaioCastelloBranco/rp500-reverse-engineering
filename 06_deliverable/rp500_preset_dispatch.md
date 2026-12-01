@@ -1,101 +1,124 @@
 # RP500 preset / MIDI message dispatch
 
-**Status:** Phase 2 subsystem page. Static analysis; nothing flashed.
-**Image:** `rp500_v20.bin`, bank 7. **Tools:** `d51` (byte-level; no Ghidra needed).
+**Status:** Phase 2 subsystem page, corrected 2026-12-01. Static analysis;
+nothing flashed.
+**Image:** `rp500_v20.bin`, bank 7. **Tools:** `d51` (byte-level; no Ghidra).
+**Evidence:** `05_evidence/2026-12-01_rp500_dispatch_correction.md`.
 **Behavioural detail:** `rp500_preset_protocol.md` (gdigi cross-check, payloads).
 
 ---
 
 ## 1. The dispatch table
 
-Located at **bank 7 `0x699E`**, 3-byte entries of `(message_id, 0x6A, handler_lo)`,
-ending with `7F 00 00`:
+Bank 7 `0x697A` reads the message byte and calls the C51 `?C?CCASE` helper at
+`0x17F9`; the table follows the `LCALL` at **`0x698D`**. Entries are
+**`<handler_hi, handler_lo, case>`**; `00 00` marks the default, whose 16-bit
+handler follows.
 
 ```
-0x699E: 11 6A 7B   -> id 0x11, handler 0x6A7B
-0x69A1: 18 6A 80
+0x698D: 69 EE 01   -> handler 0x69EE, case 0x01
 ...
+0x69E7: 6A 93 7F   -> handler 0x6A93, case 0x7F
+0x69EA: 00 00 6A 99 -> default handler 0x6A99
 ```
 
-There are **25 entries** (the earlier protocol note listed 21; the full table
-also carries `0x73`, `0x74`, `0x7A`, `0x7E`).
+There are **31 cases** (`0x01`–`0x7F`, sparse). An earlier version of this page
+parsed from `0x699E` with `<case, hi, lo>` order; that paired handlers with the
+previous entry's id (see the correction note). The table below is the
+`?C?CCASE`-confirmed mapping.
 
-| Message | Thunk | First action |
-|---:|---|---|
-| `0x11` | `0x6A7B` | `LCALL 0xE284` |
-| `0x18` | `0x6A80` | `LCALL 0xB4BB` |
-| `0x19` | `0x6A85` | `LCALL 0xE243` |
-| `0x1B` | `0x6A76` | `LCALL 0xACF9` |
-| `0x20` | `0x6A16` | `LCALL 0xCA93` |
-| `0x21` | `0x6A93` | inline (`MOV @R0,#0FFh` — "unsupported") |
-| `0x22` | `0x6A1B` | `LCALL 0xC2BB` |
-| `0x28` | `0x6A20` | `LCALL 0x9F00` |
-| `0x29` | `0x6A4E` | `LCALL 0xE3BA` |
-| `0x2A` | `0x6A53` | `LCALL 0xC9FF` |
-| `0x2B` | `0x6A58` | `LCALL 0xBCA7` |
-| `0x2C` | `0x6A5D` | `LCALL 0xB80C` |
-| `0x2D` | `0x6A62` | `LCALL 0x8BCD` |
-| **`0x39`** | **`0x6A67`** | **`LCALL 0xABD2` — `MOVE_PRESET`** |
-| `0x3A` | `0x6A0C` | `LCALL 0xDDAD` |
-| `0x40` | `0x6A11` | `LCALL 0x0D79` |
-| `0x41` | `0x6A93` | inline (unsupported) |
-| `0x51` | `0x6A8A` | `LCALL 0xEBB8` |
-| `0x55` | `0x6A2A` | inline (`MOV A,32h ; ADD A,#…`) |
-| `0x71` | `0x6A49` | `LCALL 0xE69E` |
-| `0x72` | `0x6A3A` | `LCALL 0xA328` |
-| `0x73` | `0x6A3F` | `LCALL 0xEA25` |
-| `0x74` | `0x6A44` | `ACALL …` (inline) |
-| `0x7A` | `0x6A93` | inline (unsupported) |
-| `0x7E` | `0x6A93` | inline (unsupported) |
+| ID | Handler | First action | ID | Handler | First action |
+|---:|---|---|---:|---|---|
+| `01` | `69EE` | inline (identity/handshake) | `2B` | `6A53` | `LCALL C9FF` |
+| `02` | `6A93` | unsupported (`@R0 = FF`) | `2C` | `6A58` | `LCALL BCA7` |
+| `08` | `6A25` | `LCALL AF24` | **`2D`** | **`6A5D`** | **`LCALL B80C`** |
+| `09` | `6A93` | unsupported | **`39`** | **`6A62`** | **`LCALL 8BCD`** |
+| `10` | `6A6C` | `LCALL B9A3` | **`3A`** | **`6A67`** | **`LCALL ABD2`** |
+| `11` | `6A71` | `LCALL BEC0` | `40` | `6A0C` | `LCALL DDAD` |
+| `18` | `6A7B` | `LCALL E284` | `41` | `6A11` | `LCALL 0D79` |
+| `19` | `6A80` | `LCALL B4BB` | `51` | `6A93` | unsupported |
+| `1B` | `6A85` | `LCALL E243` | `55` | `6A8A` | `LCALL EBB8` |
+| `20` | `6A76` | `LCALL ACF9` | `71` | `6A2A` | inline |
+| `21` | `6A16` | `LCALL CA93` | `72` | `6A49` | `LCALL E69E` |
+| `22` | `6A93` | unsupported | **`73`** | **`6A3A`** | **`LCALL A328`** |
+| `28` | `6A1B` | `LCALL C2BB` | **`74`** | **`6A3F`** | **`LCALL EA25`** |
+| `29` | `6A20` | `LCALL 9F00` | **`7A`** | **`6A44`** | **`LCALL 9192`** |
+| `2A` | `6A4E` | `LCALL E3BA` | `7E`/`7F` | `6A93` | unsupported |
 
-The common exit is `0x6A8D` (`MOV R0,38h ; MOV @R0,R7 ; SJMP 0x6A9D`), and the
-"unsupported" handler stores `0xFF` at the same scratch cell
-(`0x6A93: A8 38 76 FF`).
-
-**Cross-product warning.** The GSP user-cab upload uses opcodes `0x7A` (data) and
-`0x73` (commit). On the RP500, `0x7A` is mapped to the *unsupported* stub, and
-`0x73` is a mode selector (payload values 4 and 12 call `0x0D91`/`0x0D8B`), not
-a store/commit. The opcode numbers collide; the handlers do not. A user-cab
-receiver on the RP500 cannot reuse either path as-is.
+Default: `0x6A99` (`MOV R0,38h ; CLR A ; MOV @R0,A`).
 
 ## 2. `MOVE_PRESET` (`0x39`)
 
 ```
-0x6A67: 12 AB D2   LCALL 0xABD2
-0x6A6A: 80 21      SJMP 0x6A8D
+0x6A62: 12 8B CD   LCALL 0x8BCD
+0x6A65: 80 26      SJMP 0x6A8D
 ```
 
-`0xABD2` is the handler that reaches the bank-15 **DSP-mailbox command emitter**
-through `0x0B4B` → `0xD8AD`. `0xD8AD` is *not* a storage driver: it pushes
-`0x10/0x5E/0x05/[arg]` through `B8C6/B8E3/B8E8` (`E800` ring). The behaviour (payload layout
-`<srcBank><srcIndex><dstBank><dstIndex><name>\0<flags>`, branch on the bank
-code) is in `rp500_preset_protocol.md` §"MOVE_PRESET".
+`0x8BCD` reads the record fields through `0x0ABB`, requires the mode byte to be
+`1` or `4` (error `0x06` otherwise), and calls `0xB8DA` with buffer base
+`0xFB7A`. The payload layout is in `rp500_preset_protocol.md`.
 
-So the code map is:
+The map is:
 
 ```
-MIDI frame -> dispatch 0x699E -> thunk 0x6A67 -> 0xABD2 (MOVE_PRESET)
-                                                  -> 0x0B4B
-                                                  -> 0xD8AD (DSP mailbox command)
+MIDI frame -> dispatch 0x698D -> 0x39 -> 0x6A62 -> LCALL 0x8BCD (MOVE_PRESET)
 ```
 
-## 3. What this settles
+**Correction:** `0xABD2` is message **`0x3A`**, not `0x39`. The earlier page
+followed `0xABD2 → 0x0B4B → 0xD8AD` as the "MOVE_PRESET storage trail"; that
+was the `0x3A` path (which emits a DSP-mailbox command). `0xD8AD` is a DSP
+emitter, not storage — see `rp500_storage.md`.
 
-- The RP500's MIDI dispatch is a plain 25-entry table at a fixed address, not a
-  computed jump table: every handler is directly callable.
-- The gdigi preset IDs used by the earlier protocol analysis are all present
-  (`0x11, 0x18, 0x19, 0x1B, 0x20, 0x21, 0x22, 0x28, 0x29, 0x2A, 0x2B, 0x2C,
-  0x2D, 0x39, 0x3A, 0x40, 0x41, 0x51, 0x55, 0x71, 0x72, 0x73, 0x74, 0x7A,
-  0x7E`), with four more than the earlier note recorded.
-- `MOVE_PRESET` is the "save preset" path, confirming the earlier conclusion
-  that saving is a preset move, not a separate message.
+## 3. `RECEIVE_PRESET_PARAMETERS` (`0x2D`)
 
-## 4. Reproduce
+```
+0x6A5D: 12 B8 0C   LCALL 0xB80C
+```
+
+`0xB80C` reads the parameter payload through `0x0ABB`, requires the first
+payload byte to be `1`, sets `0xFBFA = 1` and `SETB 0Ah`, and reports error
+`0x0C` otherwise. The payload format is in `rp500_preset_protocol.md`.
+
+## 4. Cross-product warning: the `0x7A`/`0x73` collision
+
+The GSP user-cab upload uses opcodes `0x7A` (data) and `0x73` (commit). The
+RP500 also implements both opcodes, but as **firmware-updater** handlers:
+
+| ID | RP500 handler | Behaviour |
+|---:|---|---|
+| `0x7A` | `0x9192` | reads a 32-bit address + length and validates it against `0x0E00`/`0x0F00` ranges — block write |
+| `0x73` | `0xA328` | branches on payload `2/3/5/0x0F` and emits a `0x74` command — updater control/commit |
+| `0x74` | `0xEA25` | mode selector (payload `4`/`12`) |
+
+So the RP500 **does** have a `0x7A` handler, but it is not the GSP's user-cab
+write. The opcode numbers collide; the handlers and address spaces do not. A
+user-cab receiver cannot reuse the RP500's `0x7A` path as-is.
+
+The earlier statement "`0x7A` is mapped to the unsupported stub" was an artefact
+of the shifted table; `0x7E`/`0x7F` are the unsupported entries.
+
+## 5. What this settles
+
+- The RP500's MIDI dispatch is a **31-entry** table at `0x698D`, walked by
+  `?C?CCASE`; every handler is directly callable.
+- The gdigi ids used by the protocol analysis are all present (`0x22`, `0x29`,
+  `0x2B`, `0x2C`, `0x2D`, `0x39`, …), now with the correct handler pairing.
+- `MOVE_PRESET` is `0x39 → 0x8BCD`; `RECEIVE_PRESET_PARAMETERS` is
+  `0x2D → 0xB80C`; `0x3A → 0xABD2`.
+- Saving is a preset move, not a separate message.
+
+## 6. Reproduce
 
 ```python
-d = open("08_ghidra_banks/rp500_v20_bank07.bin", "rb").read()
-off = 0x699E
-while d[off + 1] == 0x6A:
-    print("%02X -> %04X" % (d[off], (d[off+1] << 8) | d[off+2]))
-    off += 3
+d = open("01_source_firmware/rp500_v20.bin", "rb").read()
+b7 = d[7*0x10000:8*0x10000]
+p, rows = 0x698D, []
+while True:
+    hi, lo, case = b7[p], b7[p+1], b7[p+2]
+    if hi == 0 and lo == 0:
+        default = (b7[p+2] << 8) | b7[p+3]
+        break
+    rows.append((case, (hi << 8) | lo)); p += 3
+print(len(rows), hex(default), hex(dict(rows)[0x39]), hex(dict(rows)[0x7A]))
+# 31 0x6a99 0x6a62 0x6a44
 ```
