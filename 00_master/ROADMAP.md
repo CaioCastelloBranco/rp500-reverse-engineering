@@ -56,6 +56,9 @@ SHA-256 verified, `rp500_v20.bin` pinned hash matched. Tool versions recorded.
 - **Risk:** none technical — it is mechanical. Long tail: naming functions.
 
 ### Phase 2 — subsystem map (8–10 days)
+**Progress:** boot/banking page written (`06_deliverable/rp500_boot_banking.md`);
+DSP driver page done (`06_deliverable/rp500_dsp_driver.md`).
+
 Seven pages, one per subsystem, each with addresses + a reproducing script:
 1. Boot/init (reset, bank switch, 113-byte DSP init, flash self-check) — 1.5 d
 2. DSP driver (`0xD070` stream, `0xD06E` handshake, `0xE000`, descriptor) — 2 d
