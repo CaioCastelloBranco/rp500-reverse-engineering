@@ -49,8 +49,9 @@ SHA-256 verified, `rp500_v20.bin` pinned hash matched. Tool versions recorded.
       resolvable, but they collapse to **9** shared dispatch stubs — +1 function
       in bank 5, so reachability is *not* the bottleneck
       (`05_evidence/2026-12-01_icall_resolution.md`)
-- [ ] **merge fragments into parent functions** — the ~6.7k "fragments" are
-      seeding granularity (blocks at AJMP/ACALL targets), not missing code
+- [ ] **merge fragments into parent functions** — done analytically:
+      14,950 blocks → **9,949 logical functions** (33.5 % reduction), the
+      Ghidra database untouched (`05_evidence/2026-12-01_fragment_merge.md`)
 - **Output:** `06_deliverable/rp500_dsp_driver.md`, `05_evidence/2026-12-01_*.md`
 - **Risk:** none technical — it is mechanical. Long tail: naming functions.
 
