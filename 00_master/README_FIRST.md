@@ -88,6 +88,8 @@ Project root also contains `verify_all.py` — the self-contained checker that v
 | `04_analysis_scripts/inventory_stats.py` | precision summary of the inventory (clean vs fragments, duplicates, per-bank) |
 | `04_analysis_scripts/keil_symbols.py` | converts an `at51 libfind` JSON into a per-bank symbol table (`05_evidence/2026-12-01_keil_symbols.tsv`) |
 | `04_analysis_scripts/apply_keil_symbols.py` | applies that table to every bank program in Ghidra (rename/create + comment) |
+| `04_analysis_scripts/keil_callers.py` | product → C51 runtime call map (`05_evidence/2026-12-01_keil_callers.tsv`) |
+| `04_analysis_scripts/ghidra_scripts/DecompileAt.java` | decompile the function containing given addresses (A/B comparisons) |
 | `04_analysis_scripts/dsp_driver_xref.py` | call-site map and constant-`DPTR` port map for the DSP driver |
 | `04_analysis_scripts/ghidra_scripts/` | `SeedBank15`, `DumpBank15`, `ProbeProgram` — headless Ghidra helpers |
 
