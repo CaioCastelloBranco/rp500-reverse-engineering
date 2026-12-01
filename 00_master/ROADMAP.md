@@ -45,9 +45,12 @@ SHA-256 verified, `rp500_v20.bin` pinned hash matched. Tool versions recorded.
       (`05_evidence/2026-12-01_keil_c51.md`)
 - [ ] vectors and reset path documented from the partial bank-0 table
 - [ ] names for the platform prefix and bank-switch stubs
-- [ ] **resolve indirect calls/jumps** (`?C?ICALL2`, computed jumps) — the
-      measured bottleneck: switch recovery and function coverage both stop at
-      code that is never decoded
+- [x] **indirect calls resolved and measured**: 187 `?C?ICALL2` sites, 54
+      resolvable, but they collapse to **9** shared dispatch stubs — +1 function
+      in bank 5, so reachability is *not* the bottleneck
+      (`05_evidence/2026-12-01_icall_resolution.md`)
+- [ ] **merge fragments into parent functions** — the ~6.7k "fragments" are
+      seeding granularity (blocks at AJMP/ACALL targets), not missing code
 - **Output:** `06_deliverable/rp500_dsp_driver.md`, `05_evidence/2026-12-01_*.md`
 - **Risk:** none technical — it is mechanical. Long tail: naming functions.
 
