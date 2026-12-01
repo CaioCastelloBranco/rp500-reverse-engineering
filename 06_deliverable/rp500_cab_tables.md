@@ -67,6 +67,11 @@ The same 28-name sequence appears in:
 So the table moves between builds, and an odd-offset table exists — worth
 remembering when scanning other images.
 
+**RP1000 V12 is not identical.** It has **26** model names (adds `JBL 2X15` at
+index 9) and 27 IDs in `570–585` and `608–627`, including `627` for `JBL 2X15`;
+`DREAD AC` has **no** ID there. The shape is the same, the list is
+product-specific. See `05_evidence/2026-12-01_rp1000_cab_tables.md`.
+
 ## 4. Relation to the GSP tables
 
 The GSP's internal 44-name list (`gsp1101_cab_tables.md`) contains **the same 25
