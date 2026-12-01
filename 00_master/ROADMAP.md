@@ -88,7 +88,14 @@ rebuilds. (`05_evidence/2026-12-01_cross_product.md`)
 - **Risk:** the images are different builds of different products; some functions
   will have no counterpart. Budget for "unmatched" rather than 1:1.
 
-### Phase 4 — data structures (4–5 days)
+### Phase 4 - data structures (4-5 days)
+**Progress:** the GSP parameter model is extracted — 158 names in chain order
+(bank 8 `0xD800`–`0xEA00`) — and the three cabinet label tables (44 internal,
+22 factory display, 32 with user slots). The model proves there are **no
+per-cab EQ parameters**: `CAB_TYPE` and `CAB_EN_XLR_LPF` only, with a separate
+`EQ_*`/`AMPEQ_*` block. Remaining: the record stride around the name block
+(type/range/default), the RP500↔GSP parameter-table diff, and the preset record
+layout.
 - Preset record layout (protocol + firmware tables).
 - Cab table entries, the 24-byte descriptor, the 113-byte init block field by field.
 - Parameter model cross-checked against OpenGSP's `Hmg.Device.Params` dump.

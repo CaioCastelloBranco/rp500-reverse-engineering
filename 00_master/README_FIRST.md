@@ -54,7 +54,7 @@ whole scheme, the copy-and-audit procedure and the reading order are in
 | `09_builds` | Patched firmware builds (flat `.bin` + `.DigBin`) and the **2.1 updater** |
 | `IR` | Custom cabinet impulse responses used for the hardware test (WAV source files) |
 
-Project root also contains `verify_all.py` — the self-contained checker that validates every claim in this archive against the artifacts above (**253 checks, all passing**) — and `04_analysis_scripts/audit_claims.py`, a second, independent claim-by-claim audit (**136 checks, all passing**).
+Project root also contains `verify_all.py` — the self-contained checker that validates every claim in this archive against the artifacts above (**253 checks, all passing**) — and `04_analysis_scripts/audit_claims.py`, a second, independent claim-by-claim audit (**138 checks, all passing**).
 
 ### The scripts that matter most
 
@@ -93,6 +93,9 @@ Project root also contains `verify_all.py` — the self-contained checker that v
 | `04_analysis_scripts/ghidra_env.py` | resolves the Ghidra launcher (`GHIDRA_HOME`) and reports its version |
 | `04_analysis_scripts/resolve_icall.py` | resolves Keil `?C?ICALL2` sites by emulating the DPTR table chain |
 | `04_analysis_scripts/merge_fragments.py` | merges fall-through blocks into logical functions (14,902 → 9,835) |
+| `04_analysis_scripts/far_call_targets.py` | enumerates the 95-entry far-call API and classifies targets |
+| `04_analysis_scripts/gsp_cab_tables.py` | extracts the GSP cabinet label tables (44 / 22 / 32 entries) |
+| `04_analysis_scripts/gsp_params.py` | extracts the GSP parameter-name table (158 names) |
 | `04_analysis_scripts/bank_extract.py` | normalises the three image layouts to flat bank bodies |
 | `04_analysis_scripts/cross_image.py` | compares two inventories by instruction-body hash |
 | `04_analysis_scripts/check_gsp_layout.py` | proves the GSP interleaved body offsets (and the +8 correction) |

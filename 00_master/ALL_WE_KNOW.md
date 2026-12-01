@@ -143,7 +143,7 @@ The DSP count is a product-tier choice, not a feature flag.
 - Code is read with `MOVC A,@A+DPTR`; XDATA with `MOVX`.
 - Bank 14 and bank 15 contain the DSP driver (the two code-space stream sites
   live there).
-- `verify_all.py` (253 checks) and `audit_claims.py` (136 checks) re-derive the
+- `verify_all.py` (253 checks) and `audit_claims.py` (138 checks) re-derive the
   load-bearing facts from the images.
 
 ---
@@ -254,6 +254,26 @@ The bank-15 stream is a **three-bit state machine across two registers**, and
 
 This does not move any conclusion in §7; it makes the handshake explicit and
 testable (`audit_claims.py` §12b; `prove_claims.py` C9).
+
+### 4.5 The GSP's two streams (2026-12-01)
+
+The GSP carries **both** the RP500-style descriptor stream and the user-cab
+stream, next to each other in XRAM:
+
+| | Descriptor stream | User-cab stream |
+|---|---|---|
+| handler | bank 15 `0xD53C` | bank 0 `0x2F1A` (every bank) |
+| source | code `MOVC 0x3666 + counter` | XRAM `0x2603 + 3 + index` |
+| counter/index | 16-bit `0x2601/0x2602` | 8-bit `0x24FD` |
+| length | none | `0x2704` |
+| terminator | none | `0xF5` |
+| trigger | polls `0xD06E`, `0x7FF8` stall abort | interrupt, flag IRAM `0x19` |
+
+Staging: user bytes at XRAM `0x1483` (count `0x14C3`) are copied into `0x2603`
+at bank 15 `0xD7F7`. Both v11 and C63 have **34 `0xD070` stores and 34
+terminators**. The descriptor path is the same shape as the RP500's; the port
+must add the second, XRAM-sourced stream (staging, index/length, terminator,
+consumer). See `06_deliverable/gsp1101_user_cab_path.md`.
 
 ---
 
@@ -384,6 +404,20 @@ feature, not a reference implementation you can rely on.
     instruction addresses quoted in this document's earlier sections are 8 bytes
     low; encoded CPU values (bases, cells) are unaffected. Proof:
     `check_gsp_layout.py`.
+17. **The platform has a 95-entry far-call API.** Every bank carries 95 thunks
+    (`MOV DPTR,#target ; LJMP 0x0399`); the trampoline returns via the caller's
+    bank stub and runs the target in **bank 15**, the service bank. 52 of the 95
+    targets were missing from the bank-15 map; seeding them recovers them.
+    RP1000 has the identical structure. (`rp500_far_call_api.md`)
+18. **The GSP's cab lists are three pointer tables**: 44 internal names (bank 11
+    `0xEC25`), 22 factory display names (bank 5 `0x6FED`), and 32 display entries
+    (bank 5 `0x7021`) with `USER 1..10` prepended. Ten user slots share one index
+    space across UI, storage and DSP selection. (`gsp1101_cab_tables.md`)
+19. **There are no per-cab EQ parameters.** The parameter model (158 names,
+    bank 8 `0xD800`–`0xEA00`) has exactly two cab entries — `CAB_TYPE` and
+    `CAB_EN_XLR_LPF` — and a separate 10-parameter `EQ_*` block plus `AMPEQ_*`.
+    Cab voicing is inside the DSP, selected by index.
+    (`gsp1101_parameter_model.md`)
 
 ## 8. What is still open
 

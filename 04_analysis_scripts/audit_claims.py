@@ -689,6 +689,16 @@ check("GSP bank bodies start at k*0x10008 (not +8)",
 check("the C63 stream base-build instruction is at body offset 0x2F46",
       (_c63raw.find(bytes.fromhex("74032ef582e43426f583")) % 0x10000) == 0x2F46)
 
+# --- no per-cab EQ (C12) --------------------------------------------------
+_b8 = _c63raw[8 * 0x10008:8 * 0x10008 + 0x10000]
+_pnames = {n.decode() for n in re.findall(rb"[A-Z][A-Z0-9_]{2,30}",
+                                          _b8[0xD800:0xEA00])}
+check("the only CAB_ parameters are CAB_TYPE and CAB_EN_XLR_LPF",
+      {n for n in _pnames if n.startswith("CAB_")} ==
+      {"CAB_TYPE", "CAB_EN_XLR_LPF"})
+check("the EQ_ block has at least 7 parameters",
+      len({n for n in _pnames if n.startswith("EQ_")}) >= 7)
+
 # ----------------------------------------------------------------- [13] ----
 print("\n[13] Archive hygiene")
 for f in ("00_master/README_FIRST.md", "00_master/PROJECT_STATE.md",

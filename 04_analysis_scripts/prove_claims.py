@@ -546,6 +546,30 @@ claim(
         "addresses move +8",
     ])
 
+# --------------------------------------------------------------- C12 -------
+# The parameter model has no per-cab EQ.  Parse the corrected C63 bank 8 name
+# block and compare the CAB_ and EQ_ families.
+_b8 = _c63raw[8 * 0x10008:8 * 0x10008 + 0x10000]
+_names = set(re.findall(rb"[A-Z][A-Z0-9_]{2,30}", _b8[0xD800:0xEA00]))
+_cab_names = {n.decode() for n in _names if n.startswith(b"CAB_")}
+_eq_names = {n.decode() for n in _names if n.startswith(b"EQ_")}
+claim(
+    "C12",
+    "Is there a per-cab EQ in the GSP parameter model? (NEW, 2026-12-01)",
+    "a factory cabinet's voicing can be adjusted through per-cab EQ parameters "
+    "in the host parameter model",
+    "there are no per-cab EQ parameters. The model has exactly CAB_TYPE and "
+    "CAB_EN_XLR_LPF; tone shaping lives in a separate EQ_* block (10 names) and "
+    "AMPEQ_* (3). Cab voicing is inside the DSP, selected by index.",
+    old_holds=False,
+    new_holds=(_cab_names == {"CAB_TYPE", "CAB_EN_XLR_LPF"} and
+               len(_eq_names) >= 7),
+    evidence=[
+        "CAB_ names in bank 8: %s" % ", ".join(sorted(_cab_names)),
+        "EQ_ names (%d): %s" % (len(_eq_names), ", ".join(sorted(_eq_names))),
+        "the parameter block is bank 8 0xD800-0xEA00 (corrected extraction)",
+    ])
+
 # ---------------------------------------------------------------- report ----
 print("=" * 100)
 print("PROOF OF CHANGED AND NEW CLAIMS")
