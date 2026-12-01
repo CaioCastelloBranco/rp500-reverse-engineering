@@ -8,8 +8,10 @@
 > (`0x1EBE9F` for `0x0FBE9F`); fixed in the script. The three-case 3000-run
 > harness reproduces the PASS: `open` 1650 bytes, `stop24` 48 = 2×24 (exit
 > `0xBEB0`, return `0x8AB6`), `full` 1072 = 2×536 with the payload in order.
-> The `+0xF5` variant is being re-run at 3000 runs; 300 runs is too few to
-> reach the stream and captures nothing.
+> The `+0xF5` variant also passes at 3000 runs: 1074 = 2×537, the `0xF5` lands
+> at stream index 536, payload 512/512, exit `0xBEB0`, return `0x8AB6`. (At 300
+> runs the firmware has not reached the stream and nothing is captured, so the
+> documented 3000 is the correct invocation.)
 
 **Scope:** static analysis + simulator only. Nothing was flashed, no device was
 touched. This report resolves what can be resolved without hardware, states
