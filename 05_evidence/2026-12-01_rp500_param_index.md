@@ -72,6 +72,9 @@ AMPEQ → CAB → EQ → GATE → EFF → DEL → REV → volume → pedal → l
 - Slots 102 and 103 both read `LFO2_WAVE`. This is what the bytes say; whether
   it is a vendor duplicate or a second waveform field is not established.
 
+A precise name-set diff against the GSP's 176-entry index (86 shared, 17
+RP500-only, 90 GSP-only) is in `2026-12-01_param_diff.md`.
+
 ## 4. What this does and does not give
 
 **Gives:** the index half of the parameter model (index → name), and the exact
