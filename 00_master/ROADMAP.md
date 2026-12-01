@@ -37,7 +37,7 @@ SHA-256 verified, `rp500_v20.bin` pinned hash matched. Tool versions recorded.
 - [x] function table exported: `05_evidence/2026-12-01_bank15_functions.tsv`
 - [x] DSP driver page written: `06_deliverable/rp500_dsp_driver.md`
 - [x] **all 16 banks swept**: 14,950 functions on the 12.2 pipeline, one table
-      (`05_evidence/2026-12-01_rp500_inventory_122.tsv`; 12.1.4 baseline kept)
+      (`05_evidence/2026-12-01_rp500_inventory.tsv`; 12.1.4 baseline kept)
 - [x] cross-bank structure: per-bank entry at `0x006B` → bootstrap `0x22FB`,
       driver confined to banks 14/15 (`05_evidence/2026-12-01_allbanks.md`)
 - [x] **toolchain identified: Keil C51**; 1,118 runtime routines named from

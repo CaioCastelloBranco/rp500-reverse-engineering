@@ -67,7 +67,7 @@ differs.
 | Product | Block entries | Logical functions | Clean | Named |
 |---|---:|---:|---:|---:|
 | RP500 v2.0 | 14,902 | **9,835** | 8,124 | 1,118 |
-| RP1000 v1.2 | 14,930 | **10,012** | 8,077 | 1,005 |
+| RP1000 v1.2 | 14,966 | **10,053** | 8,118 | 1,005 |
 | RP355 v1.4 | 11,621 | **7,736** | 6,344 | 726 |
 | GSP1101 C63 | 15,855 | **10,804** | 8,848 | 1,145 |
 | GSP1101 v11 (oldest) | 14,492 | **9,419** | 7,887 | 1,194 |
@@ -104,9 +104,9 @@ Instruction-body hashes (≥ 8 bytes, so tiny thunks do not dominate):
 
 | Pair | Shared bodies | Share of A | Share of B |
 |---|---:|---:|---:|
-| RP500 ↔ RP1000 | **2,772** | 43.6 % | 45.5 % |
+| RP500 ↔ RP1000 | **2,773** | 43.6 % | 45.1 % |
 | RP500 ↔ RP355 | 132 | 2.1 % | 2.5 % |
-| RP1000 ↔ RP355 | 156 | 2.6 % | 2.9 % |
+| RP1000 ↔ RP355 | 156 | 2.5 % | 2.9 % |
 | RP500 ↔ GSP C63 | 163 | 2.6 % | 2.6 % |
 | RP1000 ↔ GSP C63 | 158 | 2.6 % | 2.6 % |
 | GSP C63 ↔ GSP v11 | 181 | 2.9 % | 3.2 % |
@@ -132,7 +132,7 @@ The shared sets are dominated by named runtime routines (`?C?CCASE`,
 
 ### 4.1 Where the sharing is — the platform map
 
-95.7 % of the 2,772 shared bodies sit at **the same bank and address** in both
+95.7 % of the 2,773 shared bodies sit at **the same bank and address** in both
 images, so the split is per bank, not scattered:
 
 | Bank | RP500 functions | RP500 bytes | Shared bodies | Shared bytes | Share of bank |
@@ -167,7 +167,7 @@ shared.
 location in both images and its name (if any), largest first — the work list
 for naming the platform layer once and inheriting it in both products.
 
-Of the 2,772 shared bodies, **2,724 are still unnamed**; the largest unnamed
+Of the 2,773 shared bodies, **2,725 are still unnamed**; the largest unnamed
 platform routines:
 
 | Size | Location | |
