@@ -105,6 +105,22 @@ storage/serial driver living in the service bank.
   every product becomes readable.
 - It gives a principled seeding list for bank 15 (and for the RP1000 equivalent).
 
+### 5.1 It is a platform API, not an RP500 one
+
+RP1000 v1.2 has the identical structure:
+
+| | RP500 | RP1000 |
+|---|---|---|
+| thunks per bank | 95 | 95 |
+| thunk offsets | `0x03B9`–`0x0F95` | `0x03B9`–`0x0F77` |
+| distinct targets | 95 | 95 |
+| targets missing from bank-15 inventory | 52 | **52** |
+| bank 15 at seed stage | 444 → 496 | 445 → **498** |
+
+So the far-call surface is shared platform code — consistent with the Phase 3
+finding that RP500/RP1000 are one codebase. The targets differ in address
+because the link layout differs, but the shape and count are the same.
+
 ## 6. Reproduce
 
 ```powershell
