@@ -143,9 +143,27 @@ The bytes at the classic vector offsets are:
 | `0x003B` | `02 29 C0` | `LJMP 0x29C0` |
 
 Because the same region holds the C51 init table from `0x000E`, the vector map
-cannot be assigned by offset alone. **Open:** which interrupts are enabled, and
-what the handlers at `0x234E`, `0x2943`, `0x29C0` service. This needs the
-interrupt-enable writes (IE/IP) and the timer/serial setup read together.
+cannot be assigned by offset alone.
+
+**What is enabled** (whole-image scan of IE/IP and bit operations):
+
+| Evidence | Where | Reading |
+|---|---|---|
+| `MOV IE,#38h` | banks 5, 7, 15 | `ET2 \| ES \| ET1` (8052-style: timer 2, serial, timer 1) |
+| `MOV IE,#14h` | bank 11 | `ES \| EX1` |
+| `SETB/CLR EA` (`0xAF`) | every bank | global enable toggling around critical sections |
+| `SETB/CLR ES` (`0xAC`) | banks 7, 13, 14, 15 | serial interrupt used |
+| `SETB ET2` (`0xAD`) | banks 11, 13, 15 | timer 2 used |
+| bit `0xAE` toggles | banks 7, 14, 15 | an additional interrupt source (derivative-specific) |
+| `MOV IP,#7Fh/67h/FBh/10h/50h` | banks 7, 9, 12, 14, 15 | priority configuration |
+
+So serial, timer 1, timer 2 and at least one additional source are in use — this
+is an 8052-class core, not a bare 8051.
+
+**Still open:** assigning each source to a specific vector/handler. The low
+region is shared with the C51 init table, so the mapping needs the init
+descriptor parsed first; the handler bodies at `0x234E`, `0x2943`, `0x29C0` are
+the candidates.
 
 ## 6. Summary of the verified chain
 
@@ -166,8 +184,9 @@ python -c "import sys;sys.path.insert(0,'04_analysis_scripts');from d51 import d
 
 ## 8. Open questions
 
-1. Which interrupt vectors are enabled, and what do `0x234E`, `0x2943`, `0x29C0`
-   do? (Read IE/IP setup plus the handler bodies.)
+1. Assign each enabled interrupt source (serial, timer 1, timer 2, the `0xAE`
+   source) to its vector and handler — the enable bits are known, the mapping is
+   not, because the vector area doubles as the C51 init table.
 2. The exact C51 init descriptor format at `0x000E` (partially decoded: IDATA,
    XDATA and bit-field forms).
 3. Why only three static uses of the `0x0200` bank table — is it vestigial, or
