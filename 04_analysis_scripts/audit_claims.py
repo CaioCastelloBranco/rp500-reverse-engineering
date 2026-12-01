@@ -815,6 +815,31 @@ check("board photo of the SST29AL016 flash is archived",
       os.path.exists(os.path.join(ROOT, "05_evidence", "board",
                                   "10_flash_SST29AL016J.jpg")))
 
+# --- DSP gate evidence (agent_dspgate, 2026-12-01) -----------------------
+_gate_stores = []
+for _k in range(16):
+    _b = _rp[_k * 0x10000:(_k + 1) * 0x10000]
+    _i = 0
+    while True:
+        _j = _b.find(bytes.fromhex("90 d0 70 f0"), _i)
+        if _j < 0:
+            break
+        _gate_stores.append((_k, _j))
+        _i = _j + 1
+check("exactly two stores to the DSP data port 0xD070 exist",
+      _gate_stores == [(14, 0x9AB7), (15, 0xBEA9)], str(_gate_stores))
+check("DSPGATE-1 patch targets are the stock bytes 3B/2E",
+      _rp[0x0FBE9F] == 0x3B and _rp[0x0FBEA3] == 0x2E)
+check("bank 15 0xE100 is free (0xFF) for the DSPGATE-1 table",
+      all(b == 0xFF for b in _rp[0x0FE100:0x0FE140]))
+check("the DSP bridge source 0x2E53 starts with E6 06 25",
+      _rp[0x0F2E53:0x0F2E56] == bytes.fromhex("e6 06 25"))
+_cmd = open(os.path.join(ROOT, "05_evidence", "dspstream.cmd"),
+            encoding="utf-8", errors="replace").read()
+check("the uCsim DSP model is an unconditional ACK (no length bound)",
+      "fill xram 0xd0ff" in _cmd and "break xram w 0xd070" in _cmd and
+      "expression xram[0xd06e]=(xram[0xd06e]^4)|8" in _cmd)
+
 # ----------------------------------------------------------------- [13] ----
 print("\n[13] Archive hygiene")
 for f in ("00_master/README_FIRST.md", "00_master/PROJECT_STATE.md",

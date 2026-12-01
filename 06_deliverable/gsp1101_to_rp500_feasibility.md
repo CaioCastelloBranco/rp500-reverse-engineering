@@ -815,7 +815,7 @@ Do **not** start by writing the host patch. The DSP question can be answered wit
 
 ### 13.3 What is still unresolved
 
-- **The DSP gate.** G1: does the AudioDNA2 accept a length-bounded, `0xF5`-terminated block? G2: does it convolve with it? Nothing static answers this; roadmap S3.
+- **The DSP gate.** G1: does the AudioDNA2 accept a length-bounded, `0xF5`-terminated block? G2: does it convolve with it? Nothing static answers this; roadmap S3. The existing uCsim “DSP” is an unconditional ACK, so the 118,650-byte capture is not evidence; **DSPGATE-1** is the proposed bench test (`agent_dspgate_report.md`).
 - **The preset medium (S2c).** The device is identified: a 2 MB SST29AL016, with 1 MB outside the update map and an in-application erase/program/read driver. Still open: the exact preset range/record size and the indirect call edge (`2026-12-01_rp500_flash.md`).
 - **The GSP's Jcabinet receiver is mapped, but not its playback.** Upload framing and the `0x7A`/`0x73` handlers are located (`2026-12-01_gsp_receiver.md`). Still missing is the store → `0x1483`/`0x2603` read-back: no storage-service call site touches the stream cells. *(The RP500 port does not depend on this; it uses its own protocol.)*
 

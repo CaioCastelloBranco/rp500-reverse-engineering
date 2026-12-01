@@ -184,6 +184,9 @@ Common to RP500 and GSP1101:
 - **No length limit in the host code.** The `0x7FF8` compare is a **stall
   abort** on the “status did not change” path, not a byte cap. Measured under
   uCsim: 118,650 bytes pushed with an always-acknowledging DSP, still going.
+  **Caveat (2026-12-01):** the uCsim “DSP” is three expressions that
+  acknowledge every write; this proves the **host** has no cap, not that a DSP
+  accepts more than 24 bytes (`agent_dspgate_report.md`).
 - **Conclusion:** it is a cabinet-independent **DSP parameter descriptor**, not
   an IR table. Factory cabinets are **parametric DSP models**; there are no
   factory IRs anywhere in the family.
@@ -442,8 +445,12 @@ feature, not a reference implementation you can rely on.
 ## 8. What is still open
 
 1. **Does the RP500’s `72-1002` accept a variable-length block and convolve
-   with it?** The one real gate. Needs a bench test, a bus capture, or the DSP
-   microcode.
+   with it?** The one real gate. The existing uCsim “DSP” cannot answer it
+   (it acknowledges every write). The cheapest test is **DSPGATE-1**: two
+   immediate bytes move the stream source to bank 15 `0xE100`, with a null
+   build (`N = 0`) verified byte-identical to stock; then 512 zeros, `+0xF5`,
+   impulse, 2048. Needs a proven flash-recovery path first
+   (`agent_dspgate_report.md`).
 2. **The CPLD / bus topology.** Is `0xD070` broadcast to both GSP chips, or
    muxed by the EPM3032A? The schematic/CPLD netlist would settle it.
 3. **The DSP microcode/ISA.** Not in any artifact; if it lives in the ASIC’s

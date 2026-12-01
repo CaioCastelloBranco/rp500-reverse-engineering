@@ -51,44 +51,67 @@ bank-15 dispatcher (`0x0399`).
 | consumer | interrupt, flag `0x19` | poll on `0xD06E`/`0xD070` is sufficient at first |
 | selection | cab index 22 (`CAB_TYPE`), ten user slots | a slot variable + cab-table entries |
 
-## 4. Two hook designs
+## 4. DSPGATE-1 — the two-byte source-base move
 
-**A. Append after the existing start (least invasive).**
-At each of the three `LCALL 0xBDE7` sites, insert a call to the new routine in
-bank 15 `0xE095`. It checks a "user cab selected" flag; if set, it streams the
-staged record with length and `0xF5`; otherwise returns. The descriptor path is
-untouched.
+The cleanest first experiment is **not a new routine**. The pump builds its
+source as `DPTR = 0x2E3B + index` from two immediates at `0xBE9F`/`0xBEA3`.
+Change them to `00`/`E1` and the source becomes bank 15 `0xE100`, in the free
+run:
 
-**B. Mode switch inside the pump (more invasive, fewer call sites).**
-At `0xBE97`, branch on the same flag: descriptor mode reads `MOVC 0x2E3B+index`
-(as today), user-cab mode reads XRAM and honours length/terminator. One edit,
-but it touches the proven descriptor path.
+```
+0xE100..0xE117   copy of the stock 24-byte descriptor
+0xE118..         payload (N bytes)
+[0xF5]           optional terminator
+then to 0xFFFD   verbatim copy of stock code 0x2E53.. for ~7.9 KB
+```
 
-A is recommended for the first experiment: it cannot break the factory path.
+No new code, no changed control flow, and the stream is **byte-identical to
+stock after the payload**. The `N = 0` build is a verified null patch (its table
+is byte-identical to stock `0x2E3B..0x4D38`), so any difference after flashing
+it is the harness, not the DSP. Operator sheet with exact bytes and hashes:
+`05_evidence/agent_dspgate_patch.md`; full analysis:
+`05_evidence/agent_dspgate_report.md`.
+
+### 4.1 Do not truncate the stream
+
+The S3b candidate hooked `0xBE97`, stopped at N and jumped to `0xBEB0`. That
+returns early from a routine whose length is owned by the DSP; the unit then
+enumerated as DFU and needed an external reflash. DSPGATE-1 never truncates.
+The simulator also shows that a DSP which stops at 24 bytes is survivable: the
+host sends 24, takes the bounded `0x7FF8` stall abort (~0.85 s), reaches
+`0xBEB0` and returns to the caller.
+
+### 4.2 Alternatives (for later, not the first test)
+
+- **A. Append after `0xBDE7`**: a new routine at `0xE095` that streams a block
+  after the descriptor. More code, same DSP question.
+- **B. Mode switch inside `0xBE97`**: descriptor mode vs XRAM mode. One edit,
+  but it touches the proven path.
 
 ## 5. What the hook still needs from elsewhere
 
-- **A way to put bytes in XRAM.** The RP500 has no user-cab receiver. For a bench
-  test, a stub can copy a known block from code space into XRAM at boot; a full
-  port needs the GSP-style `0x7A` receiver.
+- **A way to put bytes in XRAM.** For the gate, the table in code space is
+  enough (DSPGATE-1); a full port needs the GSP-style `0x7A` receiver.
 - **A way to select it.** A slot variable and (eventually) ten UI entries.
-- **Storage** if it must survive a reboot; RAM-only audition is enough for the
-  gate.
+- **Storage.** Now solved at the device level: 1 MB spare on the 2 MB
+  SST29AL016 with an in-app SST driver (`2026-12-01_rp500_flash.md`).
 
-## 6. The gate is unchanged
+## 6. The gate is unchanged — and the old simulator is not evidence
 
-None of this tells us whether the DSP accepts a variable-length block. The hook
-exists to *run the experiment*: after the descriptor, send N bytes with `0xF5`
-and observe whether the DSP keeps acknowledging. If it stops at 24, the hook is
-harmless and the answer is negative.
+None of this tells us whether the DSP accepts a variable-length block. The
+existing uCsim "DSP model" is three expressions that acknowledge **every**
+write; it has no DSP core, no coefficients and no notion of a block. The
+118,650-byte capture proves only that the host has no length cap. That is the
+correct reading of `2026-11-11_ucsim_dspstream_long.md`.
 
-## 7. Suggested first build
+## 7. Bench order
 
-1. Routine at bank 15 `0xE095`: copy a 64-byte test block from code space to a
-   free XRAM buffer, set index/length, stream it to `0xD070`, write `0xF5`.
-2. Call it once, after `0x8AB3`, gated on a constant flag.
-3. Observe: LCD/MIDI counter of accepted bytes, or simply whether audio changes.
-4. Recover with the stock updater if anything misbehaves.
+1. **V0 — null patch** (`--length 0`). Must be indistinguishable from stock.
+2. **V2 — 512 zeros**, no terminator. Boot/panel/MIDI/audio.
+3. **V3 — 512 zeros + `0xF5`**; **V4 — impulse + `0xF5`**; **V5 — 2048 + `0xF5`**.
+4. Record every variant before the next; restore stock once to confirm the
+   baseline.
 
-That is one small routine, one call-site edit, and no changes to the descriptor
-path.
+Non-negotiable precondition: a **proven** recovery path (T48/TL866II + TSOP-48
+adapter + `stock_1mb.bin`). "Audio identical" is **not** a negative — the
+tie-break is a stream-end telemetry variant or a bus capture.

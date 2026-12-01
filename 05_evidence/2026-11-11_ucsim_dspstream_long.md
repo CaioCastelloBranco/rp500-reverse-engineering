@@ -5,6 +5,11 @@ Command: `python 04_analysis_scripts/rp500_ucsim_stream.py --runs 120000`
 
 The full uCsim log is 51 MB; this file is the distilled result. A short 3 000-run capture is archived beside it as `2026-11-11_ucsim_dspstream.log`.
 
+> **Caveat (2026-12-01):** this harness has no DSP. It acknowledges every
+> write, so the 118,650-byte figure proves the **host has no length cap**; it
+> says nothing about what a real AudioDNA2 accepts. See
+> `agent_dspgate_report.md`.
+
 ## Result
 
 | Quantity | Value |

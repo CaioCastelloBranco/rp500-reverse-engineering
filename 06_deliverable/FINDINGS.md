@@ -183,7 +183,7 @@ new work or infrastructure.
 | 6 | **23 host/DSP addresses are common to all three images**, not "148 vs 151/154 registers" (that count included code pointers) | `claims_ledger.md` C6 |
 | 7 | **The GSP's user IR is staged in XRAM** (`0x1483+` → `0x2603+`, count `0x14C3`) with a `0xF5` terminator | `claims_ledger.md` C7 |
 | 8 | **The port is not a source swap** — it must **add** a terminated XRAM stream | §3, §4; report §13.10 |
-| 9 | **The RP500 speaks the gdigi/HMG preset protocol** — 12/12 message IDs in its dispatch table (bank 7 `0x699E`); `MOVE_PRESET` (`0x39`) framing recovered | `rp500_preset_protocol.md` |
+| 9 | **The RP500 speaks the gdigi/HMG preset protocol** — 12/12 message IDs in its dispatch table (bank 7 `0x698D`); `MOVE_PRESET` (`0x39`) framing recovered | `rp500_preset_protocol.md` |
 | 10 | **The non-volatile store is a 2 MB SST29AL016** — the 1 MB update map leaves 1 MB spare, and the app carries a full SST erase/program/read driver (banks 14/15); 10 × 2 KB IRs fit in one 64 KB sector | `2026-12-01_rp500_flash.md` |
 | 11 | **The RP1000 runs the same stream routine** but re-based on its own scratch cell (`0xFFAA` vs `0xFF24`) — cross-reference structurally only | §2 finding 8; report §14.1 |
 | 12 | **New tooling**: the DSP stream capture (`rp500_ucsim_stream.py`), the XDATA memory map (`rp500_memmap.py`), the claims proof (`prove_claims.py`) and a second audit (`audit_claims.py`) | `04_analysis_scripts/` |
@@ -195,6 +195,7 @@ new work or infrastructure.
 | 18 | **The GSP `0x1483` block pump is indexed** (64-byte ring, `0x14C5 & 0x3F`) and predates user cabs; the `0x1480+5·R3` table is code space | `2026-12-01_gsp_block_pump.md` |
 | 19 | **RP500 vs GSP parameter names: 86 shared / 17 RP500-only / 90 GSP-only**; `CAB_TYPE` is the only cab parameter (index 25 vs 22) | `2026-12-01_param_diff.md` |
 | 20 | **The GSP's `0x7A`/`0x73` receiver exists** — a C51 switch table at bank 3 `0xEC05`; `0x7A → 0xF859` (address32 write), `0x73 → 0x07E5 → bank 0 0xDD2C → 0xDE60 → bank 10 0x9D8D` (commit/store). The old "no receiver" negative was a search artefact. | `2026-12-01_gsp_receiver.md` |
+| 21 | **The existing uCsim “DSP” is an unconditional ACK generator** — the 118,650-byte capture proves only that the host has no length cap; the gate remains open. **DSPGATE-1** (two immediate bytes + a bank-15 table, with a verified null build) is the proposed test; a DSP that stops at 24 is survivable. | `agent_dspgate_report.md`, `agent_dspgate_patch.md` |
 
 Two claims were **withdrawn more than once** and are recorded as such
 rather than quietly corrected: the storage location ("inside the
