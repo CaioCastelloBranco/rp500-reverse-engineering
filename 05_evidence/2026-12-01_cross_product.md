@@ -36,6 +36,19 @@ So GSP **instruction addresses** quoted in the earlier handoff are 8 bytes low
 XRAM cells — are unaffected, because they are code-space values, not file
 positions.
 
+Re-measured on the corrected C63 image:
+
+| Check | Value |
+|---|---|
+| `0xD070` stores (`90 D0 70 F0`) | **34** — 2 per bank, 3 in banks 14/15 |
+| `0xF5` terminator stores | **34** |
+| stream base-build (`74 03 2E … 34 26`) | at body offset **`0x2F46`** (old: `0x2F3E`) |
+| XRAM index cell `0x24FD` | present (50 refs) |
+| XRAM length cell `0x2704` | present (69 refs) |
+
+So the earlier structural claims are correct; only their quoted instruction
+addresses move +8.
+
 ## 2. All four products are Keil C51
 
 | Product | Runtime starts at | libfind hits | Named routines |
