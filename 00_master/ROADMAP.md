@@ -40,6 +40,9 @@ SHA-256 verified, `rp500_v20.bin` pinned hash matched. Tool versions recorded.
       (`05_evidence/2026-12-01_rp500_inventory.tsv`)
 - [x] cross-bank structure: per-bank entry at `0x006B` → bootstrap `0x22FB`,
       driver confined to banks 14/15 (`05_evidence/2026-12-01_allbanks.md`)
+- [x] **toolchain identified: Keil C51**; 1,118 runtime routines named from
+      `at51 libfind` (13.1 % of clean functions), runtime replicated per bank
+      (`05_evidence/2026-12-01_keil_c51.md`)
 - [ ] vectors and reset path documented from the partial bank-0 table
 - [ ] names for the platform prefix and bank-switch stubs
 - **Output:** `06_deliverable/rp500_dsp_driver.md`, `05_evidence/2026-12-01_*.md`

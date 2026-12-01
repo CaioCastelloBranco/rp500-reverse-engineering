@@ -54,7 +54,7 @@ whole scheme, the copy-and-audit procedure and the reading order are in
 | `09_builds` | Patched firmware builds (flat `.bin` + `.DigBin`) and the **2.1 updater** |
 | `IR` | Custom cabinet impulse responses used for the hardware test (WAV source files) |
 
-Project root also contains `verify_all.py` — the self-contained checker that validates every claim in this archive against the artifacts above (**253 checks, all passing**) — and `04_analysis_scripts/audit_claims.py`, a second, independent claim-by-claim audit (**126 checks, all passing**).
+Project root also contains `verify_all.py` — the self-contained checker that validates every claim in this archive against the artifacts above (**253 checks, all passing**) — and `04_analysis_scripts/audit_claims.py`, a second, independent claim-by-claim audit (**134 checks, all passing**).
 
 ### The scripts that matter most
 
@@ -86,6 +86,8 @@ Project root also contains `verify_all.py` — the self-contained checker that v
 | `04_analysis_scripts/bank_audit.py` | structural audit: overlaps, multi-range bodies, duplicate bodies, bad endings |
 | `04_analysis_scripts/bank_inventory.py` | authoritative inventory (audit + dump from one program state), hex entries |
 | `04_analysis_scripts/inventory_stats.py` | precision summary of the inventory (clean vs fragments, duplicates, per-bank) |
+| `04_analysis_scripts/keil_symbols.py` | converts an `at51 libfind` JSON into a per-bank symbol table (`05_evidence/2026-12-01_keil_symbols.tsv`) |
+| `04_analysis_scripts/apply_keil_symbols.py` | applies that table to every bank program in Ghidra (rename/create + comment) |
 | `04_analysis_scripts/dsp_driver_xref.py` | call-site map and constant-`DPTR` port map for the DSP driver |
 | `04_analysis_scripts/ghidra_scripts/` | `SeedBank15`, `DumpBank15`, `ProbeProgram` — headless Ghidra helpers |
 
