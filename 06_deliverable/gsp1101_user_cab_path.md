@@ -63,6 +63,13 @@ So the record is copied from the staging area (`0x1483`) into the stream buffer
 (`0x2603`), with an offset held in `0x2704`. The `+3` is structural: the first
 three bytes of the stream buffer are not payload (see §2).
 
+The copy is **indexed**: `R7` is `XRAM 0x14C5`, post-incremented and masked with
+`0x3F`, so `0x1483` is a **64-byte ring**. `0x14C3` is the byte count
+(decremented at `0xD824`) and `0x14C8` is the completion flag. The 5-byte-stride
+table at `0x1480+5·R3` in banks 14/15 is a different address space (`MOVC`, code
+space) and is not this buffer — see
+`05_evidence/2026-12-01_gsp_block_pump.md`.
+
 ### 1.2 Stream handler — bank 0 `0x2F1A` (same offset in every bank)
 
 This is an **interrupt routine** (saves ACC/DPTR/B/PSW/R6/R7, clears the global
@@ -104,9 +111,16 @@ enable bit `AAh` while it works, restores on exit).
 |---|---|
 | IRAM `0x19` | stream active flag |
 | XRAM `0x24FD` | stream index (byte) |
-| XRAM `0x2704` | length (byte); the buffer payload starts at `0x2603 + 3` |
-| XRAM `0x14C3` | staged record count |
-| XRAM `0x1483` | staging area |
+| XRAM `0x2704` | current offset (byte); destination is `0x2603 + 3 + offset` |
+| XRAM `0x2705` | total length; compared as `length − 1` |
+| XRAM `0x14C3` | staged byte count (decrements) |
+| XRAM `0x14C5` | 64-byte ring index (`& 0x3F`) |
+| XRAM `0x14C6` | status flags |
+| XRAM `0x14C8` | completion flag |
+| XRAM `0x1483` | 64-byte ring (payload `+0x00..0x3F`) |
+| XRAM `0x155F`/`0x1560` | validator pair (compared) |
+| XRAM `0x156B`/`0x156D` | validator pair (mirrored to `0x36CC`/`0x36CD`) |
+| XRAM `0x1586`/`0x1587` | validator pair (compared) |
 | XRAM `0x2603` | stream buffer (3-byte header + payload) |
 
 ## 3. Why this matters for the RP500 port
@@ -135,15 +149,15 @@ GSP's version is the same shape.
 
 ## 4. Open
 
-- **The staging byte is a fixed address, not an index.** The copy at `0xD7F7`
-  builds `DPTR = 0x1483` with no scaling, while banks 14/15 build
-  `0x1480 + 5·R3` and `0x1482 + 5·R3` (e.g. bank 14 `0x3DE7`, bank 15 `0x425F`):
-  that region is a table of **5-byte records**, and `0x1483` is the fourth byte
-  of the first record. How the staged cab bytes advance (a pointer elsewhere,
-  or a different copy) is not yet resolved.
-- How `0x1483`/`0x14C3` are filled (the `0x7A` receive path). The wire protocol
-  is known from the prior project (`rp500_preset_protocol.md`,
-  `usercab_encode.py`); the C63 receive code is not mapped here yet.
+- ~~The staging byte is a fixed address, not an index.~~ **Corrected:** the copy
+  at `0xD7F7` is `0x1483 + R7`, where `R7` is `0x14C5` post-incremented and
+  masked to `0x3F`. The `0x1480/0x1482/0x1484 + 5·R3` accesses in banks 14/15
+  are `MOVC` **code-space** reads of an unrelated 5-byte table, not this buffer.
+- How `0x1483+0x00..0x3F` is filled. The block is a **generic 64-byte pump**
+  shared with the preset/parameter path (C48, which has no user cabs, carries
+  the same source-side cells); the consumer is base-parameterised (bank 3
+  `0xE960`). A dedicated `0x7A`/`0x73` receiver is still not located in either
+  8051 image. See `05_evidence/2026-12-01_gsp_block_pump.md`.
 - Whether the GSP's `0xD070` writes also honour the `0xD06E`/`0xD070` handshake
   bits in this interrupt routine (the excerpt writes without a visible wait; the
   DSP may latch from the ISR and the wait happens elsewhere).
