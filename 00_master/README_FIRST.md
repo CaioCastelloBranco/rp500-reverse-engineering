@@ -6,6 +6,8 @@
 
 **Consolidated result (2026-12-01):** `00_master/WHAT_WE_ACCOMPLISHED.md` — the whole project on one page: what is proven, what was corrected, and the one remaining gate.
 
+**Audit it:** `python 04_analysis_scripts\reproduce_all.py` (one command; expected `253/253`, `166/166`, `12/12`). What is and is not tracked, and what no folder can prove: `00_master/AUDITOR_GUIDE.md`.
+
 **Archive date:** 2026-11-12 (updated 2026-12-01)
 
 > **2026-11-12 update — the two-chip question is settled.** The GSP1101's two

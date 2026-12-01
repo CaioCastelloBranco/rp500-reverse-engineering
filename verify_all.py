@@ -766,8 +766,12 @@ chk("REA tool-output receipts archived",
     os.path.isdir(os.path.join(ROOT, "05_evidence", "rea_receipts")))
 chk("model credits snapshot archived",
     os.path.exists(os.path.join(ROOT, "05_evidence", "model_credits.json")))
-chk("Ghidra project for the GSP banks is inside the archive",
-    os.path.isdir(os.path.join(ROOT, "ghidra_proj", "GSPA.rep")))
+_gsp_proj = os.path.join(ROOT, "ghidra_proj", "GSPA.rep")
+chk("Ghidra project, or its tracked bank slices, is present",
+    os.path.isdir(_gsp_proj) or
+    os.path.isdir(os.path.join(ROOT, "08_ghidra_banks")),
+    "project DB" if os.path.isdir(_gsp_proj)
+    else "bank slices only (project DB is regenerable)")
 
 # --- the C48 -> C63 finding and the RP500 coefficient-stream path ---------
 def _flat_gsp(path):

@@ -1,8 +1,10 @@
 # --- RP500 project: version control ignore list ---------------------------
 
-# The Ghidra project databases ARE tracked: verify_all.py asserts they are
-# inside the archive, and a bundle that omitted them would not reproduce the
-# archive.  Only Ghidra's transient files are ignored.
+# The Ghidra project databases are NOT tracked: they are large and churn on
+# every session.  The tracked, reproducible form is the per-bank dump in
+# 08_ghidra_banks/ plus the scripts in 04_analysis_scripts/; the databases are
+# regenerated with bank_sweep.py / bank_inventory.py.  Only Ghidra's transient
+# files are ignored here.
 *.lock
 ~*.tmp
 
