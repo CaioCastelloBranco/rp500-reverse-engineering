@@ -43,7 +43,7 @@ positions.
 | RP500 v2.0 | `0x0F9E` | — | 1,118 |
 | RP1000 v1.2 | `0x0F7C` | 1,500 | 1,005 |
 | RP355 v1.4 | `0x100E` | — | 726 |
-| GSP C63 | `0x1238` | 1,199 | (not applied) |
+| GSP1101 C63 | `0x1238` | 1,199 | 1,145 |
 
 `?C?FPSUB` at RP355 `0x100E` is byte-identical to RP500 `0x0F9E`, so the same
 C51 runtime family is used; the offset differs only because the link layout
@@ -56,6 +56,7 @@ differs.
 | RP500 v2.0 | 14,950 | **9,949** | 8,097 | 1,118 |
 | RP1000 v1.2 | 14,930 | **10,012** | 8,077 | 1,005 |
 | RP355 v1.4 | 11,621 | **7,736** | 6,344 | 726 |
+| GSP1101 C63 | 15,855 | **10,804** | 8,848 | 1,145 |
 
 RP355 has 11 banks and ~22 % less code, consistent with a lower-tier product.
 
@@ -68,6 +69,8 @@ Instruction-body hashes (≥ 8 bytes, so tiny thunks do not dominate):
 | RP500 ↔ RP1000 | **2,783** | 44.0 % | 45.7 % |
 | RP500 ↔ RP355 | 132 | 2.1 % | 2.5 % |
 | RP1000 ↔ RP355 | 156 | 2.6 % | 2.9 % |
+| RP500 ↔ GSP C63 | 163 | 2.6 % | 2.6 % |
+| RP1000 ↔ GSP C63 | 158 | 2.6 % | 2.6 % |
 
 The shared sets are dominated by named runtime routines (`?C?CCASE`,
 `?C?PLDIDATA`, `?C?CSTPTR`, `?C?LLDXDATA`, …), which is expected.
@@ -80,9 +83,13 @@ The shared sets are dominated by named runtime routines (`?C?CCASE`,
 - **RP355 is a different codebase.** It shares only the C51 runtime (~2 %); its
   product code was not derived from the RP500/RP1000 tree. The byte-identical
   `?C?FPSUB` rules out a layout error as the explanation.
-- This also means the earlier handoff's "sibling platform" framing is only
-  true at the *toolchain* level for RP355. Code alignment should be built on
-  RP500↔RP1000, not on RP355.
+- **The GSP1101 is a different codebase too.** Despite the same Keil toolchain
+  and the same AudioDNA2 part, C63 shares only ~2.6 % with RP500/RP1000 — again
+  the runtime. The user-cab feature and the variable-length DSP transport live in
+  GSP-specific code, not in a shared platform layer.
+- This means the earlier handoff's "sibling platform" framing is true only at
+  the *toolchain* level for RP355 and the GSP. Code alignment should be built on
+  RP500↔RP1000; the GSP must be read on its own terms.
 
 ### 4.1 Where the sharing is — the platform map
 
@@ -145,15 +152,17 @@ RP1000 simultaneously, in banks 8–13 only.
 - The RP1000/RP355 bank 0 begins with a product header (`32 …`) rather than the
   `EA` stub; the descriptor rule was verified against banks 1…15. Bank-0
   comparisons may be less complete.
-- GSP C63 is prepared (corrected flat image + 1,199 symbol hits) but not swept
-  yet; it belongs to the same Keil family and is the IR-capable sibling.
+- GSP C63 was swept on the corrected extraction (bodies at `k·0x10008`), so its
+  addresses are 8 higher than any quoted against the old convention. Its
+  inventory is `2026-12-01_c63_inventory.tsv`.
 
 ## 6. Next
 
-1. Sweep GSP C63 (and the oldest v11) with the corrected extraction — the
-   user-cab feature is the reason the project started.
+1. Sweep GSP v11 (oldest build) to confirm the IR transport predates the
+   feature in the corrected coordinates, and to see whether any GSP-to-GSP
+   platform code exists across revisions.
 2. Align RP500↔RP1000 by body hash and name the shared platform routines that
-   are still `FUN_CODE_*`.
+   are still `FUN_CODE_*` (banks 8–13; 2,735 unnamed bodies).
 3. Diff RP500 vs RP1000 product-specific bodies; that difference is the
    product layer.
 4. Re-check the earlier GSP claims (C3/C7) against corrected body offsets; their
