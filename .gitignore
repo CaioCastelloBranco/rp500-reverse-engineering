@@ -31,3 +31,9 @@ __scratch__/
 # time with 04_analysis_scripts/snapshot_manifest.py --write; never tracked,
 # so a snapshot never contains an older snapshot.
 99_snapshot/
+
+# --- Ghidra project databases ----------------------------------------------
+# TOOLCHAIN.md already documents these as excluded: generated binary databases
+# that churn on every session.  The importable per-bank dumps in
+# 08_ghidra_banks/ are the tracked form.
+ghidra_proj/
