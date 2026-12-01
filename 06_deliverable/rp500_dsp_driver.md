@@ -66,7 +66,7 @@ the exact loop bounds.
 R7 = 10 ; LCALL 0xD437 ; LCALL 0xDBB3          ; delay / DSP ready sequence
 0xFF24 = 0xFF25 = 0xFF ; 0x2E = 1              ; index := 0xFFFF, accept := 1
 0x2F = 0xD06E                                  ; first sample
-0xFDFC |= 1 ; 0xE000 = 0xFDFC                  ; start command
+0xFDFC |= 1 ; 0xE000 = 0xFDFC                  ; start command (= 0xC1)
 
 wait:   (0xBE24 / 0xBE44 / 0xBE29)
    0x30 = 0x2F ; 0x2F = 0xD06E
@@ -115,6 +115,28 @@ descriptor bytes, then `0xE6`, then code.
 decode of the block, or (b) the stall abort. The host cannot know a length. So
 the DSP must derive it from the bytes it receives.
 
+### 3.4 The bank-14 twin
+
+Bank 14 carries the same state machine at different addresses:
+
+| Role | Bank 14 | Bank 15 |
+|---|---|---|
+| configuration table | `0x2C80` | `0x2CBB` |
+| descriptor | `0x2DC2` | `0x2E3B` |
+| stream entry | `0x99E8` → `0x9A32` | `0xBDE7` → `0xBE24` |
+| per-byte accept | `0x9A5A` | `0xBE4C` |
+| pump (`MOVC` + store) | `0x9AB6` → `0x9ABB` | `0xBEA8` → `0xBEAC` |
+| stall abort | `0x9ABE` | `0xBEB0` |
+| command | literal `0xC0` (ready, `0x9A01`), `0xC1` (start, `0x9A26`) | `0xFDFC \| 1` / `& ~1`, which resolve to the same pair |
+
+The 24-byte descriptor is byte-identical between the two banks and the two
+113-byte tables are identical too. Only the surrounding code differs: bank 14
+polls with a bounded loop of `0xC0` writes before arming, bank 15 uses
+`LCALL 0xD437` / `LCALL 0xDBB3`.
+
+This is the strongest available confirmation that the stream is a **platform
+routine**: two independent copies, same data, same handshake.
+
 ## 4. What this establishes
 
 1. The handshake is **three bits, not one status byte**:
@@ -127,6 +149,10 @@ the DSP must derive it from the bytes it receives.
 4. The 113-byte copy is a separate initialisation path, with bound `0x71` and
    index `0x59` skipped, both re-derived by test.
 5. Arm and stop commands are `0xFDFC | 1` and `0xFDFC & ~1`, echoed to `0xE000`.
+6. The resulting command byte is `0xC1` (start) / `0xC0` (stop), not the `0xA0`
+   stated in the original handoff. No RP500 build (v1.2, v1.4, v2.0, updater
+   `.data`) contains a literal `0xA0` write to `0xE000`; the `0xA0` near bank 15
+   `0xD6B7` targets `0xD01F`. See C10.
 
 ## 5. What this does **not** establish
 

@@ -170,8 +170,11 @@ Common to RP500 and GSP1101:
 ### 4.1 RP500: the 24-byte descriptor
 
 - Two code-space stream sites:
-  - bank 14 `0x9AB6` → source `0x2DC2 + n`, command `0xC0`/`0xC1`;
-  - bank 15 `0xBEA8` → source `0x2E3B + n`, command `0xA0`.
+  - bank 14 `0x9AB6` → source `0x2DC2 + n`, commands `0xC0` (ready) / `0xC1` (start);
+  - bank 15 `0xBEA8` → source `0x2E3B + n`, command derived from the `0xFDFC`
+    latch (`| 1` start at `0xBE19`, `& ~1` stop at `0xBDF3`), which resolves to
+    `0xC1` / `0xC0`. The older "command `0xA0`" line was wrong — see C10 in
+    `05_evidence/claims_ledger.md`.
 - The first **24 bytes** are byte-for-byte identical in both banks:
   `c9 12 12 34 12 10 00 09 01 01 0c 50 0a 20 01 00 12 ab 02 0a ed 02 00 1f`.
 - The block is immediately followed by executable code (`E6` = `MOV A,@R0`).

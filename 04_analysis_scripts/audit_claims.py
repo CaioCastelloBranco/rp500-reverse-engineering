@@ -640,6 +640,45 @@ check("the copy bound is 0x71 = 113, so the last index 0x70 lands on 0xD070",
       _cfg_bound == 0x71 and 0xD000 + _cfg_bound - 1 == 0xD070,
       "bound=%d last=0x%04X" % (_cfg_bound, 0xD000 + _cfg_bound - 1))
 
+# --- the stream command byte (C10) ----------------------------------------
+def _e000_literals(img):
+    vals = set()
+    for _k in range(len(img) // 0x10000):
+        _b = bank(img, _k)
+        _i = 0
+        while True:
+            _j = _b.find(b"\x90\xe0\x00", _i)
+            if _j < 0:
+                break
+            _seg = _b[_j:_j + 12]
+            for _t in range(3, 10):
+                if _seg[_t] == 0x74 and _t + 2 < len(_seg) and _seg[_t + 2] == 0xF0:
+                    vals.add(_seg[_t + 1])
+                    break
+                if _seg[_t] == 0xF0 and _t == 3:
+                    break
+            _i = _j + 1
+    return vals
+
+
+for _name, _path in (("v12", "rp500_v12.bin"), ("v14", "rp500_v14.bin"),
+                     ("v20", "rp500_v20.bin"), ("fw", "rp500_fw.bin")):
+    _img = readfile(os.path.join(FW, _path))
+    check("literal 0xE000 commands in RP500 %s are exactly 0xC0/0xC1" % _name,
+          _e000_literals(_img) == {0xC0, 0xC1})
+check("no RP500 build writes 0xA0 to 0xE000 (pattern 90 E0 00 74 A0 F0)",
+      all(b"\x90\xe0\x00\x74\xa0\xf0" not in readfile(os.path.join(FW, p))
+          for p in ("rp500_v12.bin", "rp500_v14.bin", "rp500_v20.bin",
+                    "rp500_fw.bin")))
+check("bank 14 writes literal 0xC0 (ready) and 0xC1 (start) to 0xE000",
+      b14[0x9A04:0x9A07] == b"\x74\xc0\xf0" and
+      b14[0x9A29:0x9A2C] == b"\x74\xc1\xf0")
+check("bank 15 derives the command from 0xFDFC: |1 at 0xBE19, &~1 at 0xBDF3",
+      b15[0xBE1D:0xBE20] == b"\x44\x01\xf0" and
+      b15[0xBDF7:0xBDFA] == b"\x54\xfe\xf0")
+check("the 0xA0 near bank 15 0xD6B7 targets 0xD01F, not 0xE000",
+      b15[0xD6B4:0xD6BA] == b"\x90\xd0\x1f\x74\xa0\xf0")
+
 # ----------------------------------------------------------------- [13] ----
 print("\n[13] Archive hygiene")
 for f in ("00_master/README_FIRST.md", "00_master/PROJECT_STATE.md",

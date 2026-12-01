@@ -36,10 +36,13 @@ SHA-256 verified, `rp500_v20.bin` pinned hash matched. Tool versions recorded.
 - [x] bank 15 of `rp500_v20.bin` imported, seeded, analyzed (454 functions)
 - [x] function table exported: `05_evidence/2026-12-01_bank15_functions.tsv`
 - [x] DSP driver page written: `06_deliverable/rp500_dsp_driver.md`
-- [ ] repeat for the other 15 banks (~2 h each with the seeding script)
-- [ ] vectors, bank-switch stubs, reset path documented
-- [ ] `d51` listings cross-checked against Ghidra per bank
-- **Output:** `06_deliverable/rp500_dsp_driver.md`, `05_evidence/2026-12-01_phase1_bank15.md`
+- [x] **all 16 banks swept**: 14,361 functions, one table
+      (`05_evidence/2026-12-01_rp500_allbanks_functions.tsv`)
+- [x] cross-bank structure: replicated prefix at `0x0107`/`0x8955`,
+      driver confined to banks 14/15 (`05_evidence/2026-12-01_allbanks.md`)
+- [ ] vectors and reset path documented from the partial bank-0 table
+- [ ] names for the platform prefix and bank-switch stubs
+- **Output:** `06_deliverable/rp500_dsp_driver.md`, `05_evidence/2026-12-01_*.md`
 - **Risk:** none technical — it is mechanical. Long tail: naming functions.
 
 ### Phase 2 — subsystem map (8–10 days)

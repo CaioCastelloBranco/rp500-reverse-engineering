@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Sweep every 8051 bank of an image through the Ghidra pipeline.
+
+For each bank:
+  1. cut the 64 KB slice into 08_ghidra_banks/ (if missing)
+  2. derive entry seeds with d51 (Ghidra's raw loader finds none)
+  3. import + seed + analyze in the RP500 project (overwrite = reproducible)
+  4. dump functions/instructions with DumpBank15.java
+  5. parse the dump into function and DSP-access rows
+
+Then write one aggregated table with a `bank` column.
+
+Usage:
+    python bank_sweep.py --banks 0-15 --image rp500_v20.bin
+    python bank_sweep.py --banks 0,14 --image rp500_v20.bin --keep-logs
+"""
+import argparse
+import os
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+
+import bank15_report as R  # noqa: E402
+from bank15_seeds import seeds_for  # noqa: E402
+
+GHIDRA = r"D:\Program Files\OpenCode\ghidra\support\analyzeHeadless.bat"
+PROJECT = os.path.join(ROOT, "ghidra_proj")
+PROJECT_NAME = "RP500"
+SCRIPT_PATH = os.path.join(HERE, "ghidra_scripts")
+BANK_DIR = os.path.join(ROOT, "08_ghidra_banks")
+TMP = os.path.join(os.environ.get("TEMP", tempfile.gettempdir()), "opencode")
+BANK = 0x10000
+
+
+def parse_banks(spec):
+    out = []
+    for part in spec.split(","):
+        part = part.strip()
+        if "-" in part:
+            lo, hi = part.split("-")
+            out.extend(range(int(lo), int(hi) + 1))
+        elif part:
+            out.append(int(part))
+    return sorted(set(out))
+
+
+def run(args, logpath):
+    with open(logpath, "wb") as fh:
+        proc = subprocess.run(args, stdout=fh, stderr=subprocess.STDOUT,
+                              timeout=3600)
+    return proc.returncode
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--image", default="rp500_v20.bin")
+    ap.add_argument("--banks", default="0-15")
+    ap.add_argument("--out", default=os.path.join(
+        ROOT, "05_evidence", "2026-12-01_rp500_allbanks_functions.tsv"))
+    ap.add_argument("--keep-logs", action="store_true")
+    args = ap.parse_args()
+
+    img_path = args.image if os.path.isabs(args.image) else os.path.join(
+        ROOT, "01_source_firmware", args.image)
+    raw = open(img_path, "rb").read()
+    stem = os.path.splitext(os.path.basename(img_path))[0]
+    os.makedirs(TMP, exist_ok=True)
+    os.makedirs(BANK_DIR, exist_ok=True)
+
+    rows = []
+    for bank in parse_banks(args.banks):
+        data = raw[bank * BANK:(bank + 1) * BANK]
+        if not data:
+            print("bank %02d: empty, skipped" % bank)
+            continue
+        slice_name = "%s_bank%02d.bin" % (stem, bank)
+        slice_path = os.path.join(BANK_DIR, slice_name)
+        if not os.path.exists(slice_path) or open(slice_path, "rb").read() != data:
+            with open(slice_path, "wb") as fh:
+                fh.write(data)
+
+        seeds_path = os.path.join(TMP, "%s_seeds.txt" % stem)
+        with open(seeds_path, "w", encoding="utf-8", newline="\n") as fh:
+            for s in seeds_for(data, ["B864", "B86A", "B8A2", "BE00", "BE24",
+                                      "BE4C", "BE73", "BE97", "BEA8", "BEB0"]):
+                fh.write("%04X\n" % s)
+
+        imp_log = os.path.join(TMP, "%s_%02d_import.log" % (stem, bank))
+        dum_log = os.path.join(TMP, "%s_%02d_dump.log" % (stem, bank))
+        common = [GHIDRA, PROJECT, PROJECT_NAME, "-scriptPath", SCRIPT_PATH]
+        rc1 = run(["cmd", "/c", "call"] + common + [
+            "-import", slice_path, "-overwrite",
+            "-processor", "8051:BE:16:default",
+            "-postScript", "SeedBank15.java", seeds_path,
+            "-analysisTimeoutPerFile", "1800"], imp_log)
+        rc2 = run(["cmd", "/c", "call"] + common + [
+            "-process", slice_name, "-noanalysis",
+            "-postScript", "DumpBank15.java"], dum_log)
+        if rc1 != 0 and rc2 != 0:
+            rc_note = " (headless rc=%d/%d)" % (rc1, rc2)
+        else:
+            rc_note = ""
+
+        funcs, _order = R.parse_log(dum_log)
+        accesses = R.analyse(funcs) if funcs else []
+        n_dsp = 0
+        for e in sorted(funcs):
+            f = funcs[e]
+            dsp_r = sorted({a["dptr"] for a in f["accesses"]
+                            if R.classify(a["dptr"]) == "dsp" and a["dir"] == "R"})
+            dsp_w = sorted({a["dptr"] for a in f["accesses"]
+                            if R.classify(a["dptr"]) == "dsp" and a["dir"] == "W"})
+            cmds = sorted({a["dptr"] for a in f["accesses"]
+                           if R.classify(a["dptr"]) == "cmd" and a["dir"] == "W"})
+            other = sorted({a["dptr"] for a in f["accesses"]
+                            if R.classify(a["dptr"]) == "xdata"})
+            if dsp_r or dsp_w:
+                n_dsp += 1
+            rows.append((bank, e, f["name"], f["size"], len(f["callers"]),
+                         " ".join("%04X" % c for c in sorted(f["callers"])),
+                         " ".join("%04X" % x for x in dsp_r),
+                         " ".join("%04X" % x for x in dsp_w),
+                         " ".join("%04X" % x for x in cmds),
+                         " ".join("%04X" % x for x in other)))
+        print("bank %02d: %4d functions, %3d dsp-window  (%s)%s"
+              % (bank, len(funcs), n_dsp, slice_name, rc_note))
+        if not funcs:
+            print("    no functions - logs kept: %s | %s" % (imp_log, dum_log))
+        if not args.keep_logs and funcs:
+            for p in (imp_log, dum_log):
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass
+
+    os.makedirs(os.path.dirname(args.out), exist_ok=True)
+    with open(args.out, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("bank\tentry\tname\tsize\tcallers_n\tcallers\tdsp_reads\t"
+                 "dsp_writes\te000_writes\tother_xdata\n")
+        for r in rows:
+            fh.write("\t".join(str(x) for x in r) + "\n")
+    print("\nwrote %s: %d rows" % (args.out, len(rows)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

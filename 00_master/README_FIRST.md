@@ -82,6 +82,7 @@ Project root also contains `verify_all.py` — the self-contained checker that v
 | `04_analysis_scripts/session_search.py` | searches the OpenCode session history for prior findings before re-deriving them |
 | `04_analysis_scripts/bank15_seeds.py` | derives function-entry seeds for a raw bank image (Ghidra finds none on its own) |
 | `04_analysis_scripts/bank15_report.py` | turns the Ghidra bank dump into function and DSP-access tables |
+| `04_analysis_scripts/bank_sweep.py` | runs the whole pipeline (slice → seed → import → dump → table) across every bank |
 | `04_analysis_scripts/dsp_driver_xref.py` | call-site map and constant-`DPTR` port map for the DSP driver |
 | `04_analysis_scripts/ghidra_scripts/` | `SeedBank15`, `DumpBank15`, `ProbeProgram` — headless Ghidra helpers |
 

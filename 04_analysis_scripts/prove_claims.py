@@ -447,6 +447,71 @@ claim(
         % ("BEA9", _c9["pump_store"].hex(" ")),
     ])
 
+# --------------------------------------------------------------- C10 -------
+# Phase 1 cross-bank check (2026-12-01).  The handoff named the bank-15 stream
+# command as 0xA0.  No RP500 build writes 0xA0 to 0xE000; the only literal
+# command values are 0xC0 and 0xC1, and bank 14 writes them explicitly.
+
+def _e000_literals(img):
+    vals = set()
+    for k in range(len(img) // BANK):
+        b = bank(img, k)
+        i = 0
+        while True:
+            j = b.find(b"\x90\xe0\x00", i)
+            if j < 0:
+                break
+            seg = b[j:j + 12]
+            for t in range(3, 10):
+                if seg[t] == 0x74 and t + 2 < len(seg) and seg[t + 2] == 0xF0:
+                    vals.add(seg[t + 1])
+                    break
+                if seg[t] == 0xF0 and t == 3:
+                    break
+            i = j + 1
+    return vals
+
+
+_rp_builds = {
+    "v12": readfile(os.path.join(FW, "rp500_v12.bin")),
+    "v14": readfile(os.path.join(FW, "rp500_v14.bin")),
+    "v20": rp,
+    "fw": readfile(os.path.join(FW, "rp500_fw.bin")),
+}
+_lits = {k: _e000_literals(v) for k, v in _rp_builds.items()}
+_no_a0 = all(b"\x90\xe0\x00\x74\xa0\xf0" not in v for v in _rp_builds.values())
+_b14_lit = (b14[0x9A04:0x9A07] == b"\x74\xc0\xf0" and
+            b14[0x9A29:0x9A2C] == b"\x74\xc1\xf0")
+_b15_latch = (b15[0xBE1D:0xBE20] == b"\x44\x01\xf0" and
+              b15[0xBDF7:0xBDFA] == b"\x54\xfe\xf0")
+_a0_is_d01f = b15[0xD6B4:0xD6BA] == b"\x90\xd0\x1f\x74\xa0\xf0"
+claim(
+    "C10",
+    "The command byte of the bank-15 DSP stream (NEW, 2026-12-01)",
+    "bank 15 0xBEA8 streams source 0x2E3B + n with command 0xA0",
+    "the bank-15 stream command is the 0xFDFC latch with bit 0 set (stop: bit 0 "
+    "clear), echoed to 0xE000; bank 14 writes the equivalent literals 0xC0 "
+    "(ready) and 0xC1 (start). No RP500 build writes 0xA0 to 0xE000; the 0xA0 "
+    "near bank 15 0xD6B7 goes to 0xD01F.",
+    old_holds=False,
+    new_holds=(all(v == {0xC0, 0xC1} for v in _lits.values()) and _no_a0 and
+               _b14_lit and _b15_latch and _a0_is_d01f),
+    evidence=[
+        "literal immediate values written to 0xE000, per build: %s"
+        % ", ".join("%s=%s" % (k, sorted("0x%02X" % x for x in v))
+                    for k, v in _lits.items()),
+        "pattern 90 E0 00 74 A0 F0 (MOV DPTR,#E000 ; MOV A,#A0 ; MOVX) absent "
+        "from all four builds: %s" % _no_a0,
+        "bank 14 0x9A01..0x9A06: MOV DPTR,#E000 ; MOV A,#C0 ; MOVX (ready): %s"
+        % _b14_lit,
+        "bank 14 0x9A26..0x9A2B: MOV DPTR,#E000 ; MOV A,#C1 ; MOVX (start)",
+        "bank 15 0xBE19: 44 01 F0 = ORL A,#1 ; MOVX - start via the latch",
+        "bank 15 0xBDF3: 54 FE F0 = ANL A,#0xFE ; MOVX - stop via the latch",
+        "bank 15 0xD6B4: 90 D0 1F 74 A0 F0 = MOV DPTR,#D01F ; MOV A,#A0 ; MOVX "
+        "- the 0xA0 the handoff attributed to the command port: %s"
+        % _a0_is_d01f,
+    ])
+
 # ---------------------------------------------------------------- report ----
 print("=" * 100)
 print("PROOF OF CHANGED AND NEW CLAIMS")
