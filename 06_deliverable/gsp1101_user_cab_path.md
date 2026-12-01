@@ -135,6 +135,12 @@ GSP's version is the same shape.
 
 ## 4. Open
 
+- **The staging byte is a fixed address, not an index.** The copy at `0xD7F7`
+  builds `DPTR = 0x1483` with no scaling, while banks 14/15 build
+  `0x1480 + 5·R3` and `0x1482 + 5·R3` (e.g. bank 14 `0x3DE7`, bank 15 `0x425F`):
+  that region is a table of **5-byte records**, and `0x1483` is the fourth byte
+  of the first record. How the staged cab bytes advance (a pointer elsewhere,
+  or a different copy) is not yet resolved.
 - How `0x1483`/`0x14C3` are filled (the `0x7A` receive path). The wire protocol
   is known from the prior project (`rp500_preset_protocol.md`,
   `usercab_encode.py`); the C63 receive code is not mapped here yet.
