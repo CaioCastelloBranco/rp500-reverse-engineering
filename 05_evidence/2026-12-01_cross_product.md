@@ -66,7 +66,7 @@ differs.
 
 | Product | Block entries | Logical functions | Clean | Named |
 |---|---:|---:|---:|---:|
-| RP500 v2.0 | 14,950 | **9,949** | 8,097 | 1,118 |
+| RP500 v2.0 | 14,902 | **9,835** | 8,124 | 1,118 |
 | RP1000 v1.2 | 14,930 | **10,012** | 8,077 | 1,005 |
 | RP355 v1.4 | 11,621 | **7,736** | 6,344 | 726 |
 | GSP1101 C63 | 15,855 | **10,804** | 8,848 | 1,145 |
@@ -104,7 +104,7 @@ Instruction-body hashes (≥ 8 bytes, so tiny thunks do not dominate):
 
 | Pair | Shared bodies | Share of A | Share of B |
 |---|---:|---:|---:|
-| RP500 ↔ RP1000 | **2,783** | 44.0 % | 45.7 % |
+| RP500 ↔ RP1000 | **2,772** | 43.6 % | 45.5 % |
 | RP500 ↔ RP355 | 132 | 2.1 % | 2.5 % |
 | RP1000 ↔ RP355 | 156 | 2.6 % | 2.9 % |
 | RP500 ↔ GSP C63 | 163 | 2.6 % | 2.6 % |
@@ -132,28 +132,28 @@ The shared sets are dominated by named runtime routines (`?C?CCASE`,
 
 ### 4.1 Where the sharing is — the platform map
 
-95.7 % of the 2,783 shared bodies sit at **the same bank and address** in both
+95.7 % of the 2,772 shared bodies sit at **the same bank and address** in both
 images, so the split is per bank, not scattered:
 
 | Bank | RP500 functions | RP500 bytes | Shared bodies | Shared bytes | Share of bank |
 |---|---:|---:|---:|---:|---:|
-| 0 | 911 | 14,603 | 1 | 17 | 0.1 % |
-| 1 | 778 | 12,952 | 0 | 0 | 0.0 % |
-| 2 | 780 | 13,112 | 0 | 0 | 0.0 % |
-| 3 | 375 | 6,251 | 42 | 375 | 6.0 % |
-| 4 | 322 | 11,632 | 1 | 19 | 0.2 % |
-| 5 | 628 | 28,282 | 0 | 0 | 0.0 % |
-| 6 | 964 | 19,769 | 1 | 16 | 0.1 % |
-| 7 | 608 | 32,153 | 3 | 57 | 0.2 % |
-| **8** | 1,098 | 27,444 | 251 | 7,605 | **27.7 %** |
-| **9** | 1,716 | 33,742 | 633 | 19,603 | **58.1 %** |
-| **10** | 1,289 | 33,055 | 273 | 8,528 | **25.8 %** |
-| **11** | 1,141 | 31,767 | 447 | 17,345 | **54.6 %** |
-| **12** | 2,090 | 38,495 | 795 | 23,334 | **60.6 %** |
-| **13** | 1,380 | 35,532 | 213 | 6,149 | **17.3 %** |
-| 14 | 395 | 16,407 | 2 | 42 | 0.3 % |
-| 15 | 475 | 33,430 | 0 | 0 | 0.0 % |
-| **Total** | **14,950** | **388,626** | **2,662** | **83,090** | **21.4 %** |
+| 0 | 902 | 14,604 | 1 | 17 | 0.1 % |
+| 1 | 768 | 12,887 | 0 | 0 | 0.0 % |
+| 2 | 770 | 13,029 | 0 | 0 | 0.0 % |
+| 3 | 376 | 6,276 | 44 | 396 | 6.3 % |
+| 4 | 316 | 10,817 | 1 | 19 | 0.2 % |
+| 5 | 621 | 27,844 | 0 | 0 | 0.0 % |
+| 6 | 964 | 19,838 | 1 | 16 | 0.1 % |
+| 7 | 601 | 32,016 | 3 | 57 | 0.2 % |
+| **8** | 1,088 | 27,416 | 249 | 7,536 | **27.5 %** |
+| **9** | 1,729 | 33,941 | 633 | 19,805 | **58.4 %** |
+| **10** | 1,281 | 33,149 | 273 | 8,489 | **25.6 %** |
+| **11** | 1,149 | 32,164 | 440 | 17,008 | **52.9 %** |
+| **12** | 2,086 | 38,761 | 790 | 23,202 | **59.9 %** |
+| **13** | 1,370 | 35,487 | 216 | 6,366 | **17.9 %** |
+| 14 | 385 | 16,282 | 2 | 42 | 0.3 % |
+| 15 | 496 | 39,226 | 0 | 0 | 0.0 % |
+| **Total** | **14,902** | **393,737** | **2,653** | **82,953** | **21.1 %** |
 
 **Banks 8–13 are the platform.** Banks 0–7 and 14–15 are product-specific
 (UI, presets, and the DSP driver banks), which matches what Phase 2 found:
@@ -167,8 +167,8 @@ shared.
 location in both images and its name (if any), largest first — the work list
 for naming the platform layer once and inheriting it in both products.
 
-Of the 2,783 shared bodies, **2,735 are still unnamed** (84,370 bytes); 274 of
-them are 64 bytes or larger. The largest unnamed platform routines:
+Of the 2,772 shared bodies, **2,724 are still unnamed**; the largest unnamed
+platform routines:
 
 | Size | Location | |
 |---:|---|---|

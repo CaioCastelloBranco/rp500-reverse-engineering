@@ -66,6 +66,12 @@ The 95 targets are the platform's far-call API. They are reached only from
 targets: **52 of the 95 were missing from the bank-15 inventory** (only 43 were
 present as functions).
 
+**Measured fix:** seeding bank 15 with the 95 targets takes it from **444 to 496
+functions** at the seed stage (+52). After the Keil symbols are applied the net
+inventory gain is **+31** (465 → 496), because 21 of the targets coincide with
+library offsets already created by symbol application. Both numbers measure the
+same recovery; the seed-stage figure is the API's true size.
+
 Missing targets (first 24):
 
 ```
@@ -107,8 +113,11 @@ python 04_analysis_scripts\far_call_targets.py --inventory 05_evidence\2026-12-0
 
 ## 7. Next
 
-1. Seed bank 15 with the 95 targets and re-inventory; expect up to +52 functions.
+1. ~~Seed bank 15 with the 95 targets and re-inventory~~ — done: **+52
+   functions** (444 → 496).
 2. Decompile the 95 entry points and name the API (the storage and DSP ones
    first).
 3. Apply the same procedure to RP1000, whose thunk table should map to its own
    service bank.
+4. Integrate the target list into the per-image sweep, so the service bank is
+   seeded automatically.

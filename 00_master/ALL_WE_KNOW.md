@@ -370,7 +370,7 @@ feature, not a reference implementation you can rely on.
     `0x0F9E`, RP1000 `0x0F7C`, RP355 `0x100E`, GSP C63 `0x1238`; ~65 routines per
     bank, replicated. The C51 runtime accounts for 1,118 named RP500 functions
     (`2026-12-01_keil_c51.md`).
-13. **Only RP500 and RP1000 share a codebase.** 44 % of their distinct bodies are
+13. **Only RP500 and RP1000 share a codebase.** 43.6 % of their distinct bodies are
     byte-identical (21 % of bytes), and 95.7 % of those sit at the same address.
     Banks **8–13 are shared platform**; banks 0–7 and 14–15 are product,
     including the DSP driver banks (`2026-12-01_cross_product.md`).
