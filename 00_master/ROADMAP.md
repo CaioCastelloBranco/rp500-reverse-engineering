@@ -36,7 +36,7 @@ SHA-256 verified, `rp500_v20.bin` pinned hash matched. Tool versions recorded.
 - [x] bank 15 of `rp500_v20.bin` imported, seeded, analyzed (454 functions)
 - [x] function table exported: `05_evidence/2026-12-01_bank15_functions.tsv`
 - [x] DSP driver page written: `06_deliverable/rp500_dsp_driver.md`
-- [x] **all 16 banks swept**: 14,950 functions on the 12.2 pipeline, one table
+- [x] **all 16 banks swept**: 14,902 entries / 9,835 logical functions on the 12.2 pipeline, one table
       (`05_evidence/2026-12-01_rp500_inventory.tsv`; 12.1.4 baseline kept)
 - [x] cross-bank structure: per-bank entry at `0x006B` → bootstrap `0x22FB`,
       driver confined to banks 14/15 (`05_evidence/2026-12-01_allbanks.md`)
@@ -50,7 +50,7 @@ SHA-256 verified, `rp500_v20.bin` pinned hash matched. Tool versions recorded.
       in bank 5, so reachability is *not* the bottleneck
       (`05_evidence/2026-12-01_icall_resolution.md`)
 - [ ] **merge fragments into parent functions** — done analytically:
-      14,950 blocks → **9,949 logical functions** (33.5 % reduction), the
+      14,902 blocks → **9,835 logical functions** (34.0 % reduction), the
       Ghidra database untouched (`05_evidence/2026-12-01_fragment_merge.md`)
 - **Output:** `06_deliverable/rp500_dsp_driver.md`, `05_evidence/2026-12-01_*.md`
 - **Risk:** none technical — it is mechanical. Long tail: naming functions.
