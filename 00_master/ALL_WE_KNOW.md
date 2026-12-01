@@ -1,0 +1,460 @@
+# ALL WE KNOW — handoff for the “reverse all the code” project
+
+**Created:** 2026-12-01
+**Source archive:** `D:\OPENCODE\RP500` (full history, private)
+**New worktree:** `reverse-all` (this directory)
+**Status:** the host side is recovered and buildable; the DSP convolution gate is
+unmeasured. **“Not demonstrated” is the finding; “impossible” is not.**
+
+This document is the single entry point for the next phase: a complete
+reverse-engineering of the RP500 / GSP1101 code and the surrounding tools.
+Everything below is either measured, quoted from a datasheet/BOM, or explicitly
+marked as an inference.
+
+---
+
+## 0. The new project
+
+**Goal:** reverse **all** the code, not just the IR path.
+
+That means, for every image in the corpus:
+
+1. Full disassembly and a function-level map (Ghidra + the in-house 8051
+   disassembler).
+2. Named subsystems: boot, DSP driver, preset/bulk protocol, UI/menu, storage,
+   USB/MIDI, cab engine.
+3. Recovered data structures: preset records, cab tables, parameter
+   descriptors, the 113-byte DSP init block, the 24-byte descriptor.
+4. Cross-product diffs (RP500 vs RP1000 vs RP355 vs GSP1101) to separate
+   **platform** code from **product** code.
+5. The protocols: `.DigBin`, the MIDI/SysEx update protocol, the user-cab wire
+   format, and the GSP1101 editor protocol (cross-checked against OpenGSP).
+6. If possible, the DSP side: microcode location/format, host-port semantics,
+   and a bus model.
+
+**Non-goals / constraints:** no destructive hardware experiments in this phase;
+no overclaiming; vendor firmware and vendor binaries stay private; every claim
+gets a reproducing script.
+
+---
+
+## 1. The corpus
+
+### 1.1 Firmware images
+
+| Image | Size | Format | Notes |
+|---|---|---|---|
+| `rp500_v20.bin` | 1,048,576 | flat, 16 × 64 KB banks | RP500 2.0; SHA-256 `718fda7de9206838d5e4945d7cff0c890c3573dc68c81142df23f7dab765fa11` |
+| `rp500_v12/v14.bin` | 1,048,576 | flat | earlier RP500 builds |
+| `rp500V20.DigBin` | 1,048,708 | container | `>II` records `(address, length)` + payload |
+| `gsp1101_v11…vC20.bin` | 1,048,576 | flat | oldest → newest GSP1101 flat images |
+| `c48_fw.bin`, `c63_fw.bin` | 1,048,704 | interleaved | 16 × (8-byte descriptor + 64 KB body); use `payload16()` |
+| `gsp1101_fw.bin` | 1,062,912 | embedded | C63 image inside the updater `.data` |
+| `rp1000V10/V11/V12.bin` | 1,048,688 | flat | sibling platform |
+| `rp355V11/V13/V14.bin` | 720,968 | flat, 11 banks | sibling platform |
+
+**C48/C63 extraction:** `payload16(img) = join(img[k*0x10008+8 : k*0x10008+0x10008] for k in range(16))`.
+All bank-body offsets in the analysis assume this extraction.
+
+**Container:** `.DigBin` is `>II` records of `(address, length)` plus a payload,
+covering 16 × 64 KB = 1 MB. A flat 1 MB image round-trips byte-identically.
+
+### 1.2 Updaters / vendor tools
+
+- `Digitech.RP.Series.Firmware.Updater.exe` (RP500; 2.1 and 2.2 builds exist).
+- `JUpdater Gsp1101vC63.exe`, `JUpdater GSP1101vC48.exe`,
+  `JUserCabUpdater vC59.exe`, `GSPUpdaterV20.exe`.
+- Reconstructed updater source: `07_open_source_tools/netupdaterclone_src/`.
+- X-Edit GSP1101 (vC46 → vC63) and the `Hmg.Devices.dll` /
+  `Hmg.Device.Params.dll` parameter model (see OpenGSP below).
+
+### 1.3 Documentation / service material
+
+- GSP1101 release notes C25, C36, C54, C63 (C54 = first user cabs).
+- GSP1101 owner's manual, signal-flow PDF.
+- RP500 owner's manual.
+- **GSP1101 parts list** (`03_docs/GSP1101 parts list.docx`, 08/31/2007).
+- GNX 2 service manual, GSP 2112 schematics, GSP 2101 schematics, RP50
+  schematic (added 2026-11-12).
+
+---
+
+## 2. Hardware
+
+### 2.1 RP500 (board `80-0145-A`, component side)
+
+| Ref | Part | Role |
+|---|---|---|
+| **U25** | **AudioDNA2 `72-1002 GREEN`**, 144-pin LQFP | main DSP/CPU, external bus |
+| U24 | Samsung `K4S641632N-LC75`, 64 Mbit | DSP SDRAM |
+| **U26** | **`SST29AL016J70TFI02`**, 16 Mbit = 2 MB, TSOP-48, 3.3 V | firmware flash (firmware is the first 1 MB) |
+| U19 | TAS1020B | USB audio/MIDI controller (own ROM bootloader + I²C EEPROM) |
+| U10–U13 | 74HCT574 | address/bank latches |
+| U29 | PA04A (8-pin) | small EEPROM / supervisor (not yet fully identified) |
+
+### 2.2 GSP1101 (from the parts list)
+
+| Qty | Part | Description |
+|---|---|---|
+| **2** | **`72-1002`** | **IC Audio DNA2 Rev B ASIC, 144-pin LQFP** |
+| 2 | `72-0099` | 64 Mbit SDRAM (one per DSP) |
+| 1 | `72-0089-06V1` | 16 Mbit 3.3 V flash, “GSP1101 OS” |
+| 1 | `72-0071` | TAS1020B USB controller |
+| 1 | `72-0175-00V1` | **CPLD EPM3032A TQFP44** (likely address decode / chip select) |
+| 1 | `72-0157` | CS42426 codec, 2 in / 6 out |
+| 1 | `72-0240` | AK4556 codec, 24-bit 192 kHz |
+| 1 | `72-6318` | SRAM AS7C3256 32K × 8 |
+| 3 | `72-0020` | 74LCX244 buffer |
+| 3 | `72-1263` | 74HC574 octal D flip-flop |
+| 2 | `72-1452` | 74AC138 1-of-8 decoder |
+| 1 | `72-5437` | 74HC273 octal D flip-flop |
+
+**The two-chip question is settled:** the GSP1101’s two DSPs are **2 ×
+`72-1002` Rev B**, the **same base part** as the RP500’s single U25
+(`72-1002 GREEN`). There is no GSP-only AudioDNA2 variant, and the two GSP
+chips are the same revision as each other. The second chip is capacity, not a
+different instruction set.
+
+### 2.3 Sibling lineage (from the service BOMs)
+
+| Product | DSP part | Qty | Generation |
+|---|---|---|---|
+| GSP 2101 (1993) | `72-3172` | 1 | DigiTech custom DSP (pre-AudioDNA) |
+| GSP 2112 (1998) | `72-3042` TMS57070 + `72-3181` SDISC3181 | 1 + 2 | pre-AudioDNA |
+| GNX 2 | `72-5433` | **3** | AudioDNA (Atmel QFP-144) |
+| RP50 | `72-5433` | 1 | AudioDNA |
+| **GSP1101** | **`72-1002`** | **2** | **AudioDNA2 Rev B** |
+| **RP500** | **`72-1002`** | **1** | **AudioDNA2** |
+
+The DSP count is a product-tier choice, not a feature flag.
+
+---
+
+## 3. The 8051 platform
+
+- 8051 core with **banked code**: 16 × 64 KB banks. Bank switching is done via
+  the P1 low nibble / external latches.
+- **XDATA** (64 KB): roughly
+  - `0x0000–0x3FFF` — XRAM variables / buffers;
+  - `0xD000–0xEFFF` — DSP host window;
+  - `0xF000+` — scratch / buffers.
+- Code is read with `MOVC A,@A+DPTR`; XDATA with `MOVX`.
+- Bank 14 and bank 15 contain the DSP driver (the two code-space stream sites
+  live there).
+- `verify_all.py` (253 checks) and `audit_claims.py` (111 checks) re-derive the
+  load-bearing facts from the images.
+
+---
+
+## 4. The DSP host interface
+
+Common to RP500 and GSP1101:
+
+| Address | Role |
+|---|---|
+| `0xD070` | DSP **data** port (byte stream / register write) |
+| `0xD06E` | DSP **status** (flow control) |
+| `0xE000` | DSP **command** port |
+| `0xE200` | control/command register (values 1, 2, 4, 8, 0x10) |
+| `0xE400` | select/strobe (RP500: 0; GSP: 1, 0x40, 0x80) |
+| `0xE600` | RP500 mailbox/control (GSP does not use it) |
+| `0xE800` | GSP codec/control sequence (0xA0…0xC0) |
+| `0xD000–0xD0FF` | DSP register file |
+
+- A **113-byte configuration block** (`0x2C80` bank 14 / `0x2CBB` bank 15,
+  identical in both) is copied byte-wise into DSP registers `0xD000–0xD070`,
+  skipping `0xD059`. Its last byte lands on `0xD070`.
+- `0xD070` is therefore written by at least two mechanisms: the sequential
+  descriptor stream and the byte-wise register copy.
+
+### 4.1 RP500: the 24-byte descriptor
+
+- Two code-space stream sites:
+  - bank 14 `0x9AB6` → source `0x2DC2 + n`, command `0xC0`/`0xC1`;
+  - bank 15 `0xBEA8` → source `0x2E3B + n`, command `0xA0`.
+- The first **24 bytes** are byte-for-byte identical in both banks:
+  `c9 12 12 34 12 10 00 09 01 01 0c 50 0a 20 01 00 12 ab 02 0a ed 02 00 1f`.
+- The block is immediately followed by executable code (`E6` = `MOV A,@R0`).
+- Byte counter: XRAM `0xFF24`/`0xFF25`; `DPTR = base + counter`.
+- **No length limit in the host code.** The `0x7FF8` compare is a **stall
+  abort** on the “status did not change” path, not a byte cap. Measured under
+  uCsim: 118,650 bytes pushed with an always-acknowledging DSP, still going.
+- **Conclusion:** it is a cabinet-independent **DSP parameter descriptor**, not
+  an IR table. Factory cabinets are **parametric DSP models**; there are no
+  factory IRs anywhere in the family.
+
+### 4.2 GSP1101: the variable-length stream
+
+- 2 code-space sites + **32 XRAM store sites**.
+- The 32 are **2 interrupt handlers × 16 code banks**, not 32 streams and not
+  two chips. Both handlers read the same source and write the same `0xD070`.
+- C48: source `0x2445 + index`, index XRAM `0x233F`, length `0x2546`.
+- C63: source `0x2603 + index`, index XRAM `0x24FD`, length `0x2704`.
+- Terminator: `0xF5` written to `0xD070`.
+- IR staging: XRAM `0x1483+` → XRAM `0x2603+`, count in XRAM `0x14C3`
+  (C63 bank 15 `0xD7D1`).
+- The **oldest build (v11)** already has the identical transport, with the
+  cells merely moved: length `0x2164`, index `0x1F5D`, command `0x2B4F`,
+  source `0x2063 + index`. **The transport predates the user-cab feature.**
+
+### 4.3 Two-chip test (2026-11-12)
+
+- `0xFDFC` is **RP500-only** (49 refs; **0** in every GSP build v11→C63). The
+  old “GSP selects its second chip via `0xFDFC`” claim is **wrong**.
+- The IR path touches only `0xD070` and the `0xE000` flow-control byte
+  (`|0x80`, `|0x40`); no `0xE200`/`0xE400`.
+- The only GSP-only two-select access is `0xE400` ← `0x40`/`0x80` + read
+  `0xEC40` — a status/ID path, not the IR path.
+- The parts list closes the chip-identity question (2 × `72-1002`).
+
+---
+
+## 5. The GSP1101 user-cab format
+
+### 5.1 The 2048-byte record
+
+| Offset | Size | Content |
+|---|---|---|
+| `0x000` | 4 | `00 5C 00 05` header |
+| `0x004` | 8 | `00 05`, slot, `00 00 00 08 00` |
+| `0x00C` | 4 | sample count, BE32 (`0x80` = 128) |
+| `0x010` | 512 | **128 × signed 32-bit big-endian coefficients** |
+| `0x7E7` | 23 | filename, NUL-padded |
+| tail | 2 | slot, flag (audition/store) |
+
+- **Mono:** the downloader takes the first 128 samples of the left channel and
+  applies the same IR to both outputs.
+- User cabs do **not** appear on the XLR outputs unless the option is enabled.
+- 10 slots × `0x800` at `0x50000` (GSP layout).
+- `usercab_encode.py` reproduces the record byte-for-byte (`--selftest` green).
+
+### 5.2 The wire protocol
+
+- Handshake, `0x7A` chunked writes, `0x73` commit, Super7 packing, XOR/`0x7F`
+  checksum.
+- Upload is aimed at the **currently selected slot**.
+- The commit flag is the **audition/store** bit (audition = RAM, no reboot;
+  store = flash + reboot).
+
+---
+
+## 6. Prior art: OpenGSP (client-side GSP1101 editor)
+
+**URL:** https://opengsp.dev/
+**Owner’s note:** it runs **entirely on the client side** — there is no server
+API; the protocol and the parameter model are in the JS bundle.
+
+- The bundle is `./assets/index-BuXGPl8t.js` (≈652 KB, minified).
+- It is a Web MIDI (SysEx) editor for the DigiTech GSP1101, with WAV → user-cab
+  import.
+
+### 6.1 Message IDs extracted from the bundle
+
+| ID | Name |
+|---|---|
+| 17 | `RxGlobalParams` |
+| 24 / 25 / 27 | `ReqBulkDump` / `RxBulkStart` / `RxBulkEnd` |
+| 32 | `RxUserPresetIndexTable` |
+| 33 / 34 | `ReqBankPresetNames` / `RxBankPresetNames` |
+| 40 / 41 | `ReqPresetName` / `RxPresetName` |
+| 42 / 43 / 44 / 45 | `ReqPreset` / `RxPresetStart` / `RxPresetEnd` / `RxPresetParams` |
+| 56 | `LoadPreset` |
+| 86 / 87 | `ReadObject` / `DeleteObject` |
+| 90 / 91 | `ReqTable` / `RxTable` |
+| 112 | `RxChangeNotify` |
+| **115** | **`UserCabApply`** |
+| **122** | **`UserCabWrite`** |
+| 126 / 127 | `Ack` / `Nack` |
+
+### 6.2 User-cab upload as OpenGSP implements it
+
+- 256-byte chunks (`UserCabWrite`, msg 122) with `(address, 1, 0, …256 bytes)`.
+- `UserCabApply` (msg 115) payload is `[…, slot-1, mode]`, with
+  `mode = {read:0, live:1, flash:2}`; the frame is `73 30 01 slot mode`.
+- 10 slots, 2048-byte cab area per slot.
+- WAV import supports level (dB) and mono-left.
+
+### 6.3 The parameter model
+
+The bundle embeds a **large preset-parameter table** whose own source is
+`Hmg.Devices.dll / Hmg.Device.Params.dll` from **X-Edit GSP1101 Beta vC63**,
+dumped via reflection. It includes parameter IDs, `idName`, display names,
+converters and ranges (e.g. `MidiChannel_1` id 12294, `MidiCcRcvType_1` id
+12800). This is the best available external map of the GSP1101 parameter space
+and a direct cross-check for the firmware’s parameter tables.
+
+**Caveat:** OpenGSP is third-party software. Use it as **protocol/parameter
+evidence**; check its licence before copying code or data wholesale.
+
+---
+
+## 7. What is established (closed questions)
+
+1. **The RP500’s DSP payload is a 24-byte parameter descriptor**, identical in
+   both cabinet banks and followed by code — not an IR, not a coefficient block.
+2. **There are no factory IRs** in the RP500, GSP C48/C63 or V20. The factory
+   cabinets are parametric DSP models.
+3. **The GSP1101’s user IR rides a separate variable-length XRAM stream** that
+   the RP500 firmware does not have. The port must **add** that path.
+4. **The transport predates the feature** (v11 already has it); C48/C63 added
+   the host-side feature, not the DSP primitive.
+5. **C48 → C63 changed nothing in the DSP init/transport**; the IR build is a
+   full rebuild with the same host interface.
+6. **The GSP’s 32 XRAM sites are 2 handlers × 16 code banks**, not two chips.
+7. **The GSP’s two DSPs are the same `72-1002` part as the RP500’s one DSP.**
+   No chip-variant explanation survives.
+8. **`0xFDFC` is RP500-only**, not a GSP chip-select.
+9. **The GSP’s only two-select access** is `0xE400` ← `0x40`/`0x80` + read
+   `0xEC40` (status/ID), not the IR path.
+10. **The RP500 firmware update works end to end on hardware**, and the unit
+    was recovered after a failed experiment by external U26 programming.
+11. **The `FFFF:FFFE` DFU is the TAS1020B’s ROM bootloader**, targeting its own
+    I²C EEPROM — not the firmware flash U26.
+
+## 8. What is still open
+
+1. **Does the RP500’s `72-1002` accept a variable-length block and convolve
+   with it?** The one real gate. Needs a bench test, a bus capture, or the DSP
+   microcode.
+2. **The CPLD / bus topology.** Is `0xD070` broadcast to both GSP chips, or
+   muxed by the EPM3032A? The schematic/CPLD netlist would settle it.
+3. **The DSP microcode/ISA.** Not in any artifact; if it lives in the ASIC’s
+   ROM, the part number says it is the same core.
+4. **The RP500 user-preset physical store.** Not the firmware flash, not XRAM;
+   likely an external serial EEPROM/flash (the `ERASE `/`FLERR `/`BUSY `
+   strings are a serial driver’s).
+5. **The bootloader’s validation/format.** Static analysis still open.
+6. **A complete code map.** This is the new project.
+
+---
+
+## 9. Tools and scripts
+
+| Tool | Purpose |
+|---|---|
+| `04_analysis_scripts/d51.py` | 8051 disassembler used for all listings |
+| `04_analysis_scripts/rp500_ucsim_run.py` | run the real firmware in uCsim |
+| `rp500_ucsim_banks.py` / `rp500_ucsim_dsp.py` | bank-switch + DSP-handshake model |
+| `rp500_ucsim_stream.py` | capture the actual `0xD070` byte stream |
+| `04_analysis_scripts/compare_blocks_final.py` | RP500 vs GSP DSP-block comparison |
+| `04_analysis_scripts/compare_gsp_timeline.py` | v11 → C63 timeline comparison |
+| `04_analysis_scripts/two_chip_test.py` | 0xD070 site census, `0xFDFC`/`0xE400`/`0xEC40` |
+| `04_analysis_scripts/usercab_encode.py` | WAV → 2048-byte record (byte-exact) |
+| `04_analysis_scripts/digbin_pack.py` | `.DigBin` pack/unpack/verify |
+| `04_analysis_scripts/patch_cab_name.py` / `patch_updater.py` | build/flash experiments |
+| `verify_all.py` (253) / `audit_claims.py` (111) | re-derive the claims |
+| `04_analysis_scripts/docx_text.py` | parts-list extraction |
+| `04_analysis_scripts/pdf_dsp_grep.py` | service-manual keyword scan |
+| `04_analysis_scripts/make_reflash_pdf.py` | technician brief PDF generator |
+| `07_open_source_tools/netupdaterclone_src/` | reconstructed updater source |
+| Ghidra 12.1.4 / REA | GUI disassembly and evidence bundles |
+
+---
+
+## 10. Plan for “reverse all the code”
+
+### Phase 0 — freeze the corpus (1 day)
+
+- Recompute SHA-256 for every image; write a manifest.
+- Tag the archive; keep the recovery image and the technician brief.
+- Record the exact tool versions (SDCC, Ghidra, Python).
+
+### Phase 1 — disassembly pipeline (2–4 days)
+
+- Import every bank of every image into Ghidra with the 8051 processor.
+- Add the in-house `d51` listings as a cross-check.
+- Produce a per-bank function table: entry, size, callers, XDATA/DSP refs.
+- Identify vectors, bank-switch stubs, and the reset path.
+
+### Phase 2 — subsystem map (1–2 weeks)
+
+Name and document:
+
+1. **Boot / init**: reset, bank switch, DSP init (113-byte block), flash
+   self-check.
+2. **DSP driver**: `0xD070` stream, `0xD06E` handshake, `0xE000` commands,
+   the 24-byte descriptor, the 113-byte register copy.
+3. **Preset / bulk protocol**: the gdigi/HMG message IDs, `MOVE_PRESET`
+   (`0x39`), the 12-message dispatch table.
+4. **UI / menu**: cab list, parameter screens, test mode (`DSP ON`,
+   `DSPBYP`, `DSP 3`, `DSP 4`).
+5. **Storage**: the user-preset store, the `ERASE `/`FLERR `/`BUSY ` driver.
+6. **USB / MIDI**: TAS1020B interface, the MIDI dispatch, SysEx.
+7. **Cab engine**: the factory cab table, the parameter descriptors, the
+   user-cab path.
+
+### Phase 3 — cross-product diff (1 week)
+
+- Align RP500 / RP1000 / RP355 / GSP1101.
+- Mark shared **platform** routines vs product-specific code.
+- The coefficient loader is already known to be shared (RP1000 uses the same
+  `0x2DC2`/`0x2E3B` bases; only the counter cell differs).
+
+### Phase 4 — data structures (1 week)
+
+- Preset record layout (from the protocol + the firmware tables).
+- Cab table entries (24-byte descriptor, the 104-entry parameter table).
+- The 113-byte DSP init block, field by field.
+- The parameter model cross-checked against OpenGSP’s `Hmg.Device.Params`
+  table.
+
+### Phase 5 — protocols (1 week)
+
+- `.DigBin` container (already byte-exact).
+- MIDI/SysEx update (handshake, `0x7A`/`0x73`, Super7, checksum).
+- User-cab wire format (cross-check with OpenGSP: `UserCabWrite` 122,
+  `UserCabApply` 115, 256-byte chunks, `73 30 01 slot mode`).
+- GSP1101 editor protocol (OpenGSP message map).
+
+### Phase 6 — DSP side (open-ended)
+
+- Search for a host-loaded microcode image in any firmware.
+- If the microcode is in the ASIC ROM, document that the part number is the
+  same and the gate is a bench measurement.
+- Build a host-port model: commands, registers, stream semantics.
+
+### Phase 7 — documentation + verification
+
+- One page per subsystem, with addresses and reproducing scripts.
+- A claims ledger: every claim has a test.
+- A final “what is proven / what is inferred / what is open” table.
+
+---
+
+## 11. Rules
+
+1. **Static first.** No destructive hardware experiments in this phase.
+2. **No overclaiming.** “Not demonstrated” ≠ “impossible.” Every negative gets
+   the same evidence standard as a positive.
+3. **Vendor artifacts stay private.** The public repo carries analysis, tools,
+   photos and recovery only.
+4. **Every claim gets a script.** If it cannot be re-derived, it is a note, not
+   a finding.
+5. **Keep the recovery path.** The unit is recoverable by external U26
+   programming; never depend on the firmware booting.
+
+---
+
+## 12. Credits
+
+From `00_master/CREDITS.md` (SQLite session database, complete history):
+
+| Model | Share |
+|---|---|
+| **DeepSeek V4.1 Flash** | 38 % — RE phase and a large share of the build phase |
+| MiniMax M3.1 Flash | 27 % — packer, cab rename, updater patch, bank map, simulator, docs |
+| Nemotron 3.5 Super VL | 10 % — early analysis / REA |
+| LongCat 2.5 | 9 % — early analysis / REA |
+| Nemotron 3.5 Lightning | 7 % — first pass |
+| Crouton Alpha | 4 % — REA bring-up |
+| GLM 5.3 Flash | 3 % — first pass |
+| Flint 40B | 2 % — analysis / assembly |
+| MiMo v2.6 Flash | 1 % — bring-up |
+
+Tools: Ghidra 12.1.4, REA, SDCC 4.5.0 (uCsim), 8051Enthusiast `at51`/
+`delsum`/`biodiff`, ILSpy, and the OpenGSP project as protocol prior art.
+
+---
+
+*End of handoff. Start with Phase 0: hash the corpus, then open bank 15 of
+`rp500_v20.bin` and the DSP driver at `0xB86A`/`0xBE97`.*
