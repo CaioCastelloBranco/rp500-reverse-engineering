@@ -174,8 +174,8 @@ firmware flash, not the `0x5FD0` free run and not XRAM.
 ### S2b — The preset protocol (CLOSED — `rp500_preset_protocol.md`)
 
 The RP500 speaks the **gdigi/HMG protocol**: its MIDI dispatch table at bank 7
-`0x699E` carries **all 12** of gdigi's preset message IDs, with handlers at
-`0x6Axx` (machine-checked, `audit_claims.py` §12c).
+`0x698D` carries **all 12** of gdigi's preset message IDs, with handlers at
+`0x6Axx` (machine-checked; the table has 31 cases — `rp500_preset_dispatch.md`).
 
 **"Save preset" is one message** — `MOVE_PRESET` (`0x39`):
 
