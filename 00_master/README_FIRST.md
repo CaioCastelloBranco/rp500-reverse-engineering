@@ -90,6 +90,7 @@ Project root also contains `verify_all.py` — the self-contained checker that v
 | `04_analysis_scripts/apply_keil_symbols.py` | applies that table to every bank program in Ghidra (rename/create + comment) |
 | `04_analysis_scripts/keil_callers.py` | product → C51 runtime call map (`05_evidence/2026-12-01_keil_callers.tsv`) |
 | `04_analysis_scripts/ghidra_scripts/DecompileAt.java` | decompile the function containing given addresses (A/B comparisons) |
+| `04_analysis_scripts/ghidra_env.py` | resolves the Ghidra launcher (`GHIDRA_HOME`) and reports its version |
 | `04_analysis_scripts/dsp_driver_xref.py` | call-site map and constant-`DPTR` port map for the DSP driver |
 | `04_analysis_scripts/ghidra_scripts/` | `SeedBank15`, `DumpBank15`, `ProbeProgram` — headless Ghidra helpers |
 

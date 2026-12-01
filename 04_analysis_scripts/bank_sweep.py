@@ -27,9 +27,10 @@ sys.path.insert(0, HERE)
 import bank15_report as R  # noqa: E402
 from bank15_seeds import seeds_for  # noqa: E402
 
-GHIDRA = r"D:\Program Files\OpenCode\ghidra\support\analyzeHeadless.bat"
-PROJECT = os.path.join(ROOT, "ghidra_proj")
-PROJECT_NAME = "RP500"
+from ghidra_env import analyze_headless  # noqa: E402
+GHIDRA = analyze_headless()
+PROJECT = os.environ.get("GHIDRA_PROJECT_DIR") or os.path.join(ROOT, "ghidra_proj")
+PROJECT_NAME = os.environ.get("GHIDRA_PROJECT_NAME") or "RP500"
 SCRIPT_PATH = os.path.join(HERE, "ghidra_scripts")
 BANK_DIR = os.path.join(ROOT, "08_ghidra_banks")
 TMP = os.path.join(os.environ.get("TEMP", tempfile.gettempdir()), "opencode")

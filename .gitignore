@@ -35,5 +35,6 @@ __scratch__/
 # --- Ghidra project databases ----------------------------------------------
 # TOOLCHAIN.md already documents these as excluded: generated binary databases
 # that churn on every session.  The importable per-bank dumps in
-# 08_ghidra_banks/ are the tracked form.
-ghidra_proj/
+# 08_ghidra_banks/ are the tracked form.  ghidra_proj*/ covers the per-version
+# projects (12.1.4 baseline, 12.2 migration).
+ghidra_proj*/

@@ -19,8 +19,10 @@ sys.path.insert(0, HERE)
 
 from bank_sweep import parse_banks  # noqa: E402
 
-GHIDRA = r"D:\Program Files\OpenCode\ghidra\support\analyzeHeadless.bat"
-PROJECT = os.path.join(ROOT, "ghidra_proj")
+from ghidra_env import analyze_headless  # noqa: E402
+GHIDRA = analyze_headless()
+PROJECT = os.environ.get("GHIDRA_PROJECT_DIR") or os.path.join(ROOT, "ghidra_proj")
+PROJECT_NAME = os.environ.get("GHIDRA_PROJECT_NAME") or "RP500"
 SCRIPT_PATH = os.path.join(HERE, "ghidra_scripts")
 DEFAULT_TSV = os.path.join(ROOT, "05_evidence", "2026-12-01_keil_symbols.tsv")
 
@@ -37,7 +39,7 @@ def main():
     for bank in parse_banks(args.banks):
         program = "%s_bank%02d.bin" % (stem, bank)
         out = subprocess.run(
-            ["cmd", "/c", "call", GHIDRA, PROJECT, "RP500",
+            ["cmd", "/c", "call", GHIDRA, PROJECT, PROJECT_NAME,
              "-process", program, "-noanalysis",
              "-scriptPath", SCRIPT_PATH,
              "-postScript", "ApplySymbols.java", args.tsv, str(bank)],

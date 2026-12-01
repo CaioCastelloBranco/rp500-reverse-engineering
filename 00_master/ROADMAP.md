@@ -36,8 +36,8 @@ SHA-256 verified, `rp500_v20.bin` pinned hash matched. Tool versions recorded.
 - [x] bank 15 of `rp500_v20.bin` imported, seeded, analyzed (454 functions)
 - [x] function table exported: `05_evidence/2026-12-01_bank15_functions.tsv`
 - [x] DSP driver page written: `06_deliverable/rp500_dsp_driver.md`
-- [x] **all 16 banks swept**: 14,361 functions, one table
-      (`05_evidence/2026-12-01_rp500_inventory.tsv`)
+- [x] **all 16 banks swept**: 14,950 functions on the 12.2 pipeline, one table
+      (`05_evidence/2026-12-01_rp500_inventory_122.tsv`; 12.1.4 baseline kept)
 - [x] cross-bank structure: per-bank entry at `0x006B` → bootstrap `0x22FB`,
       driver confined to banks 14/15 (`05_evidence/2026-12-01_allbanks.md`)
 - [x] **toolchain identified: Keil C51**; 1,118 runtime routines named from
@@ -45,6 +45,9 @@ SHA-256 verified, `rp500_v20.bin` pinned hash matched. Tool versions recorded.
       (`05_evidence/2026-12-01_keil_c51.md`)
 - [ ] vectors and reset path documented from the partial bank-0 table
 - [ ] names for the platform prefix and bank-switch stubs
+- [ ] **resolve indirect calls/jumps** (`?C?ICALL2`, computed jumps) — the
+      measured bottleneck: switch recovery and function coverage both stop at
+      code that is never decoded
 - **Output:** `06_deliverable/rp500_dsp_driver.md`, `05_evidence/2026-12-01_*.md`
 - **Risk:** none technical — it is mechanical. Long tail: naming functions.
 
