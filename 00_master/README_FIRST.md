@@ -2,7 +2,7 @@
 
 **Project:** Assess whether the GSP1101 user-cabinet (IR) feature can be ported to the DigiTech RP500, and build as much of it as the hardware allows.
 
-**Start here if you are new:** `00_master/PROJECT_STATE.md` (what is done, what is open, what to do next) and `00_master/TOOLCHAIN.md` (every tool, how to restore it, how to run every check). Attribution for the models and tools that produced this work: `00_master/CREDITS.md`.
+**Start here if you are new:** `00_master/PROJECT_STATE.md` (what is done, what is open, what to do next) and `00_master/TOOLCHAIN.md` (every tool, how to restore it, how to run every check). For the follow-on "reverse all the code" project: `00_master/ALL_WE_KNOW.md` (handoff) and `00_master/ROADMAP.md` (phases and effort). Attribution for the models and tools that produced this work: `00_master/CREDITS.md`.
 
 **Archive date:** 2026-11-12
 
@@ -54,7 +54,7 @@ whole scheme, the copy-and-audit procedure and the reading order are in
 | `09_builds` | Patched firmware builds (flat `.bin` + `.DigBin`) and the **2.1 updater** |
 | `IR` | Custom cabinet impulse responses used for the hardware test (WAV source files) |
 
-Project root also contains `verify_all.py` — the self-contained checker that validates every claim in this archive against the artifacts above (**253 checks, all passing**) — and `04_analysis_scripts/audit_claims.py`, a second, independent claim-by-claim audit (**102 checks, all passing**).
+Project root also contains `verify_all.py` — the self-contained checker that validates every claim in this archive against the artifacts above (**253 checks, all passing**) — and `04_analysis_scripts/audit_claims.py`, a second, independent claim-by-claim audit (**126 checks, all passing**).
 
 ### The scripts that matter most
 
@@ -78,6 +78,12 @@ Project root also contains `verify_all.py` — the self-contained checker that v
 | `04_analysis_scripts/ucsim_check.py` | 8051 test bench: assemble → link → run → compare with Python |
 | `04_analysis_scripts/usercab_wire.c` / `wire_8051.asm` | portable wire logic (host build + 8051 build) |
 | `04_analysis_scripts/extract_updater_resources.ps1` | restores the updater's embedded resources into the reconstructed source |
+| `04_analysis_scripts/corpus_manifest.py` | Phase 0: hashes/classifies the corpus; `--check` re-verifies (`00_master/CORPUS_MANIFEST.md`) |
+| `04_analysis_scripts/session_search.py` | searches the OpenCode session history for prior findings before re-deriving them |
+| `04_analysis_scripts/bank15_seeds.py` | derives function-entry seeds for a raw bank image (Ghidra finds none on its own) |
+| `04_analysis_scripts/bank15_report.py` | turns the Ghidra bank dump into function and DSP-access tables |
+| `04_analysis_scripts/dsp_driver_xref.py` | call-site map and constant-`DPTR` port map for the DSP driver |
+| `04_analysis_scripts/ghidra_scripts/` | `SeedBank15`, `DumpBank15`, `ProbeProgram` — headless Ghidra helpers |
 
 ---
 

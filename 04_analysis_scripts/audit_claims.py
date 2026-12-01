@@ -615,6 +615,31 @@ if os.path.exists(_stream_log):
 else:
     print("  (skipped: no archived DSP-stream log)")
 
+# ---------------------------------------------------------------- [12b] ---
+print("\n[12b] DSP driver handshake, bank 15 (Phase 1, 2026-12-01)")
+_c9 = {
+    "cfg_bound": (0xB872, "9471ee940050"),
+    "cfg_skip": (0xB879, "ef64594e6018"),
+    "cfg_dest": (0xB88E, "ee34d08f82f583edf0"),
+    "arm": (0xBE19, "90fdfce04401f090e000f0"),
+    "wait_bit2": (0xBE2B, "652f20e2"),
+    "avail_bit3": (0xBE52, "e52f30e3"),
+    "ack_bit0": (0xBE57, "90d070e05401f52e"),
+    "pump_dptr": (0xBE9E, "243bf582742e3ef583e493"),
+    "pump_store": (0xBEA9, "90d070f0"),
+}
+for _name, (_addr, _want) in _c9.items():
+    _exp = bytes.fromhex(_want)
+    check("bank15 0x%04X: %s" % (_addr, _name),
+          b15[_addr:_addr + len(_exp)] == _exp,
+          b15[_addr:_addr + len(_exp)].hex(" "))
+check("the 113-byte config block is identical in banks 14 and 15",
+      b14[0x2C80:0x2C80 + 113] == b15[0x2CBB:0x2CBB + 113])
+_cfg_bound = b15[0xB873]
+check("the copy bound is 0x71 = 113, so the last index 0x70 lands on 0xD070",
+      _cfg_bound == 0x71 and 0xD000 + _cfg_bound - 1 == 0xD070,
+      "bound=%d last=0x%04X" % (_cfg_bound, 0xD000 + _cfg_bound - 1))
+
 # ----------------------------------------------------------------- [13] ----
 print("\n[13] Archive hygiene")
 for f in ("00_master/README_FIRST.md", "00_master/PROJECT_STATE.md",

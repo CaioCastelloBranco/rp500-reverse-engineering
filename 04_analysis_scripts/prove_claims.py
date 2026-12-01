@@ -344,6 +344,109 @@ claim(
         "against XRAM[0x2704]",
     ])
 
+# ---------------------------------------------------------------- C8 -------
+# The ledger carried C8 but the generator did not, so a regeneration would
+# have dropped it.  Re-derived here from the images themselves.
+g11 = readfile(os.path.join(FW, "gsp1101_v11.bin"))
+g20 = readfile(os.path.join(FW, "gsp1101_v20.bin"))
+_imgs = {"v11": g11, "v20": g20, "C48": c48, "C63": c63, "RP500": rp}
+_fdfc = {k: v.count(b"\x90\xfd\xfc") for k, v in _imgs.items()}
+_d070 = {k: v.count(b"\x90\xd0\x70\xf0") for k, v in _imgs.items()}
+_e400 = {k: v.count(b"\x90\xe4\x00") for k, v in _imgs.items()}
+_ec40 = {k: v.count(b"\x90\xec\x40") for k, v in _imgs.items()}
+# A chip select is a *value* written to 0xE400, not a reference to the port:
+# C63 writes 0x40 and 0x80; the RP500 only ever writes 0 there.
+_e400_sel = {k: (v.count(b"\x90\xe4\x00\x74\x40\xf0") +
+                 v.count(b"\x90\xe4\x00\x74\x80\xf0")) for k, v in _imgs.items()}
+_v11_cells = all(g11.count(bytes([0x90, hi, lo])) >= 1
+                 for hi, lo in ((0x21, 0x64), (0x1F, 0x5D), (0x2B, 0x4F)))
+claim(
+    "C8",
+    "Does the GSP1101 firmware address its two AudioDNA2 chips independently? (NEW)",
+    "the GSP selects its second chip through a command byte staged in 0xFDFC "
+    "(doc 13.3)",
+    "the firmware does NOT address the chips independently. 0xFDFC is "
+    "RP500-only (0 refs in every GSP build v11->C63). The IR path writes one "
+    "0xD070 port and one 0xE000 flow-control byte; the only GSP-only two-select "
+    "access is 0xE400 <- 0x40/0x80 + read 0xEC40 (status/ID). The transport "
+    "predates user cabs: v11 already has it, cells 0x2164/0x1F5D/0x2B4F, "
+    "source 0x2063+index.",
+    old_holds=False,
+    new_holds=(all(_fdfc[k] == 0 for k in ("v11", "v20", "C48", "C63")) and
+               _fdfc["RP500"] > 0 and
+               all(_d070[k] >= 34 for k in ("v11", "v20", "C48", "C63")) and
+               _d070["RP500"] == 2 and
+               all(_e400_sel[k] > 0 for k in ("v11", "v20", "C48", "C63")) and
+               _e400_sel["RP500"] == 0 and _ec40["RP500"] == 0 and _v11_cells),
+    evidence=[
+        "0xFDFC refs: v11=%d v20=%d C48=%d C63=%d RP500=%d"
+        % (_fdfc["v11"], _fdfc["v20"], _fdfc["C48"], _fdfc["C63"], _fdfc["RP500"]),
+        "0xD070 stores (MOV DPTR,#D070 ; MOVX @DPTR,A): v11=%d v20=%d C48=%d "
+        "C63=%d RP500=%d"
+        % (_d070["v11"], _d070["v20"], _d070["C48"], _d070["C63"], _d070["RP500"]),
+        "0xE400 select values (0x40/0x80 write): v11=%d v20=%d C48=%d C63=%d "
+        "RP500=%d" % (_e400_sel["v11"], _e400_sel["v20"], _e400_sel["C48"],
+                      _e400_sel["C63"], _e400_sel["RP500"]),
+        "0xEC40 refs: GSP 4 builds > 0, RP500 = %d" % _ec40["RP500"],
+        "the oldest GSP build already carries the stream cells 0x2164 / 0x1F5D "
+        "/ 0x2B4F: %s" % _v11_cells,
+    ])
+
+# ---------------------------------------------------------------- C9 -------
+# Phase 1 (2026-12-01).  The handoff described the handshake as "0xD06E
+# status"; the instruction bytes show three bits in two registers.
+_b = b15
+_c9 = {
+    "cfg_bound_71": _b[0xB872:0xB878],
+    "cfg_skip_59": _b[0xB879:0xB87F],
+    "cfg_dest_d0": _b[0xB88E:0xB897],
+    "arm_fdfc": _b[0xBE19:0xBE24],
+    "wait_bit2": _b[0xBE2B:0xBE2F],
+    "avail_bit3": _b[0xBE52:0xBE56],
+    "ack_bit0": _b[0xBE57:0xBE5F],
+    "pump_dptr": _b[0xBE9E:0xBEA9],
+    "pump_store": _b[0xBEA9:0xBEAD],
+}
+_c9_ok = (_c9["cfg_bound_71"] == bytes.fromhex("9471ee940050") and
+          _c9["cfg_skip_59"] == bytes.fromhex("ef64594e6018") and
+          _c9["cfg_dest_d0"] == bytes.fromhex("ee34d08f82f583edf0") and
+          _c9["arm_fdfc"] == bytes.fromhex("90fdfce04401f090e000f0") and
+          _c9["wait_bit2"] == bytes.fromhex("652f20e2") and
+          _c9["avail_bit3"] == bytes.fromhex("e52f30e3") and
+          _c9["ack_bit0"] == bytes.fromhex("90d070e05401f52e") and
+          _c9["pump_dptr"] == bytes.fromhex("243bf582742e3ef583e493") and
+          _c9["pump_store"] == bytes.fromhex("90d070f0"))
+claim(
+    "C9",
+    "The RP500 DSP handshake: one status byte or three bits? (NEW, 2026-12-01)",
+    "the host polls the DSP status register 0xD06E and the data port 0xD070 "
+    "is write-only",
+    "the handshake is three bits across two registers: 0xD06E bit2 = change "
+    "strobe, 0xD06E bit3 = byte available, 0xD070 bit0 = per-byte accept "
+    "(read back). 0xD070 is bidirectionally used in this path.",
+    old_holds=False,
+    new_holds=_c9_ok,
+    evidence=[
+        "%s = %s  (SUBB A,#0x71 ; MOV A,R6 ; SUBB A,#0 ; JNC - the 113-byte bound)"
+        % ("B872", _c9["cfg_bound_71"].hex(" ")),
+        "%s = %s  (MOV A,R7 ; XRL A,#0x59 ; ORL A,R6 ; JZ - skip index 0x59)"
+        % ("B879", _c9["cfg_skip_59"].hex(" ")),
+        "%s = %s  (ADDC A,#0xD0 ; MOV DPL/DPLH ; MOVX @DPTR,A - dest 0xD000+idx)"
+        % ("B88E", _c9["cfg_dest_d0"].hex(" ")),
+        "%s = %s  (0xFDFC |= 1 ; echo to 0xE000 - arm command)"
+        % ("BE19", _c9["arm_fdfc"].hex(" ")),
+        "%s = %s  (MOV A,2Fh ; XRL A,30h ; JB ACC.2 -> send path)"
+        % ("BE2B", _c9["wait_bit2"].hex(" ")),
+        "%s = %s  (MOV A,2Fh ; JNB ACC.3 -> no byte available)"
+        % ("BE52", _c9["avail_bit3"].hex(" ")),
+        "%s = %s  (MOVX A,@0xD070 ; ANL A,#1 ; MOV 2Eh,A - ack bit)"
+        % ("BE57", _c9["ack_bit0"].hex(" ")),
+        "%s = %s  (ADD A,#0x3B ; DPTR = 0x2E3B+index ; CLR A ; MOVC)"
+        % ("BE9E", _c9["pump_dptr"].hex(" ")),
+        "%s = %s  (MOV DPTR,#0xD070 ; MOVX @DPTR,A - the descriptor byte)"
+        % ("BEA9", _c9["pump_store"].hex(" ")),
+    ])
+
 # ---------------------------------------------------------------- report ----
 print("=" * 100)
 print("PROOF OF CHANGED AND NEW CLAIMS")

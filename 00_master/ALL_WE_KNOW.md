@@ -152,7 +152,7 @@ Common to RP500 and GSP1101:
 
 | Address | Role |
 |---|---|
-| `0xD070` | DSP **data** port (byte stream / register write) |
+| `0xD070` | DSP **data** port (byte stream / register write; **read back** as the per-byte accept bit in the bank-15 stream) |
 | `0xD06E` | DSP **status** (flow control) |
 | `0xE000` | DSP **command** port |
 | `0xE200` | control/command register (values 1, 2, 4, 8, 0x10) |
@@ -206,6 +206,39 @@ Common to RP500 and GSP1101:
 - The only GSP-only two-select access is `0xE400` ← `0x40`/`0x80` + read
   `0xEC40` — a status/ID path, not the IR path.
 - The parts list closes the chip-identity question (2 × `72-1002`).
+
+### 4.4 The handshake at bit level (verified 2026-12-01, bank 15)
+
+Phase 1 disassembly refines the one-line "`0xD06E` status" description above.
+The bank-15 stream is a **three-bit state machine across two registers**, and
+`0xD070` is used bidirectionally in this path:
+
+| Bit | Register | Meaning | Where |
+|---|---|---|---|
+| 2 | `0xD06E` | change strobe (sample differs from the last) | `0xBE2B 65 2F` / `0xBE2D 20 E2` |
+| 3 | `0xD06E` | a byte is available | `0xBE52 E5 2F` / `0xBE54 30 E3` |
+| 0 | `0xD070` | per-byte accept (read back) | `0xBE57 90 D0 70 E0 54 01` |
+
+- **Arm**: entry `0xBDE7` falls through into `0xBE00`. It moves the IRAM pointer
+  at `0x38` back two slots and zeroes the two bytes it points at (the stall
+  watchdog), clears `0xFDFC` bit 0 and writes that byte to `0xE000`; then it
+  sets `0xFDFC` bit 0, echoes it to `0xE000` and seeds the stream index (XRAM
+  `0xFF24`/`0xFF25`) to `0xFFFF`, so the first increment wraps to 0.
+- **Wait** (`0xBE24`): samples `0xD06E`. A change in bit 2 enters the send path;
+  bit 3 set means a byte is available; the host reads `0xD070` and advances
+  only when bit 0 is 1.
+- **Pump** (`0xBE97` → `0xBEA8`): `DPTR = 0x2E3B + index`, `MOVC`, then
+  `MOVX @0xD070`, and back to `0xBE24`. The 16-bit index wraps at `0xFFFF`.
+- **Stall abort**: if the status does not change, the 16-bit stall watchdog at
+  the IRAM pointer `0x38` is compared against `0x7FF8` and the routine returns
+  via `0xBEB0`. This is §4.1's C2 finding, unchanged.
+- **The other `0xD070` mechanism**: the 113-byte register copier is entered at
+  `0xB86A` (reset at `0xB864`). Bound `0x71`, index `0x59` skipped, source
+  `0x2CBB`, destination `0xD000 + index`. Its `DPTR` is computed, so a
+  constant-`DPTR` scan does not see it — that is why it was missed at first.
+
+This does not move any conclusion in §7; it makes the handshake explicit and
+testable (`audit_claims.py` §12b; `prove_claims.py` C9).
 
 ---
 
