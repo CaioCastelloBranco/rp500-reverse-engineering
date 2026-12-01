@@ -37,8 +37,8 @@ SHA-256 verified, `rp500_v20.bin` pinned hash matched. Tool versions recorded.
 - [x] function table exported: `05_evidence/2026-12-01_bank15_functions.tsv`
 - [x] DSP driver page written: `06_deliverable/rp500_dsp_driver.md`
 - [x] **all 16 banks swept**: 14,361 functions, one table
-      (`05_evidence/2026-12-01_rp500_allbanks_functions.tsv`)
-- [x] cross-bank structure: replicated prefix at `0x0107`/`0x8955`,
+      (`05_evidence/2026-12-01_rp500_inventory.tsv`)
+- [x] cross-bank structure: per-bank entry at `0x006B` → bootstrap `0x22FB`,
       driver confined to banks 14/15 (`05_evidence/2026-12-01_allbanks.md`)
 - [ ] vectors and reset path documented from the partial bank-0 table
 - [ ] names for the platform prefix and bank-switch stubs

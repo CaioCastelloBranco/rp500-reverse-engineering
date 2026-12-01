@@ -60,7 +60,7 @@ def main():
     ap.add_argument("--image", default="rp500_v20.bin")
     ap.add_argument("--banks", default="0-15")
     ap.add_argument("--out", default=os.path.join(
-        ROOT, "05_evidence", "2026-12-01_rp500_allbanks_functions.tsv"))
+        ROOT, "05_evidence", "2026-12-01_rp500_sweep.tsv"))
     ap.add_argument("--keep-logs", action="store_true")
     args = ap.parse_args()
 
@@ -120,7 +120,7 @@ def main():
                             if R.classify(a["dptr"]) == "xdata"})
             if dsp_r or dsp_w:
                 n_dsp += 1
-            rows.append((bank, e, f["name"], f["size"], len(f["callers"]),
+            rows.append((bank, "%04X" % e, f["name"], f["size"], len(f["callers"]),
                          " ".join("%04X" % c for c in sorted(f["callers"])),
                          " ".join("%04X" % x for x in dsp_r),
                          " ".join("%04X" % x for x in dsp_w),
