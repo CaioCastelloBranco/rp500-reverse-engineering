@@ -5,8 +5,11 @@
 > `0xBEA3`=2E), bank 15 `0xE100` free, and the bridge source `0x2E53` =
 > `E6 06 25`. The V0/V2/V3 `.bin` hashes reproduce exactly. The
 > `--list-patch` "changed file offsets" summary had a double-base display bug
-> (`0x1EBE9F` for `0x0FBE9F`); fixed in the script. The three-case simulator
-> run is being re-run; the static and hash claims above are already confirmed.
+> (`0x1EBE9F` for `0x0FBE9F`); fixed in the script. The three-case 3000-run
+> harness reproduces the PASS: `open` 1650 bytes, `stop24` 48 = 2×24 (exit
+> `0xBEB0`, return `0x8AB6`), `full` 1072 = 2×536 with the payload in order.
+> The `+0xF5` variant is being re-run at 3000 runs; 300 runs is too few to
+> reach the stream and captures nothing.
 
 **Scope:** static analysis + simulator only. Nothing was flashed, no device was
 touched. This report resolves what can be resolved without hardware, states
