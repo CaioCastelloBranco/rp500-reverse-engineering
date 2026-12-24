@@ -7,7 +7,7 @@ RP500 by patching the firmware.
 
 **Result: the host side is fully recovered; the port itself is not
 demonstrated.** A custom firmware image can be built, repacked and flashed.
-The audio core is a *parametric* DSP cabinet model, and the 25 factory
+The audio core is a *parametric* DSP cabinet model, and the factory
 cabinets are stored as models, not as coefficients. Whether the AudioDNA2 can
 *also* accept a variable-length coefficient block is the one question the
 project has not settled — and it is the question that decides whether the port
@@ -16,6 +16,40 @@ is possible. **"Not demonstrated" is the finding; "impossible" is not.**
 A candidate image was flashed during the experiment. It bricked the unit's
 boot path. The unit was recovered by reprogramming the firmware flash
 externally. Both the failure and the recovery are documented here.
+
+---
+
+## Reverse-all phase (2026-12-01)
+
+The project continued with a full static reverse-engineering pass over the
+RP500 and the GSP1101. Start with **`00_master/WHAT_WE_ACCOMPLISHED.md`**; the
+complete handoff is **`00_master/ALL_WE_KNOW.md`**.
+
+- **Corpus and audit:** 81 vendor files pinned; `rp500_v20.bin` is
+  `718fda7de9206838d5e4945d7cff0c890c3573dc68c81142df23f7dab765fa11`.
+  `verify_all.py` 253/253, `audit_claims.py` 166/166, `prove_claims.py`
+  12/12; `04_analysis_scripts/reproduce_all.py` runs the audit in one command.
+- **Code inventory:** RP500 has 16 banks and 14,903 entries, grouped into
+  **9,836 logical functions**; 16 far-call dispatchers, 508 thunks per bank,
+  and 95 bank-15 service targets.
+- **DSP initialisation is fixed, not per-cabinet:** the 113-byte register
+  image and 24-byte descriptor are sent **once at start-up** from twin sites
+  in banks 14/15. There is no per-cab descriptor selection; `CAB_TYPE` is an
+  ordinary parameter (RP500 index 25, GSP1101 index 22).
+- **Storage solved:** U26 is a **2 MB SST29AL016J70TFI02**; only 1 MB is
+  inside the updater's map and the application carries a full SST driver.
+  Ten 2048-byte user IRs fit in one 64 KB sector.
+- **GSP1101 user-cab path:** 64-byte ring pump at XRAM `0x1483`, `0x7A`/`0x73`
+  receiver (31-case switch at `0xEC05`), `0xF5` terminator. The upload/store
+  half is mapped; the playback read-back is not demonstrated.
+- **Port status:** host side, storage and the two-byte stream hook are mapped.
+  The single open gate is still the DSP measurement. Six **DSPGATE-1** test
+  images are staged in `09_builds/dspgate_1/` and **not flashed**; nothing was
+  flashed or touched in this phase.
+
+> Sections 0–2 below describe the earlier phase. Where a detail differs,
+> `00_master/WHAT_WE_ACCOMPLISHED.md` and `00_master/ALL_WE_KNOW.md` are
+> authoritative.
 
 ---
 
@@ -218,12 +252,20 @@ the recovery path must not depend on the firmware booting.
 
 Key documents:
 
+- `00_master/WHAT_WE_ACCOMPLISHED.md` — consolidated result of the reverse-all
+  phase, corrections, and the one open gate.
+- `00_master/ALL_WE_KNOW.md` — full handoff: corpus, hardware, interfaces,
+  tools, and what is proven vs open.
+- `00_master/ROADMAP.md` — phase plan and state.
 - `06_deliverable/FINDINGS.md` — the main record.
 - `06_deliverable/gsp1101_to_rp500_feasibility.md` — the feasibility analysis
   and the DSP blocker, with the evidence for each claim.
-- `06_deliverable/rp500_bank_map.md` — flash and XDATA map.
-- `06_deliverable/rp500_preset_protocol.md` — the MIDI/bulk protocol.
-- `06_deliverable/rp500_storage.md` — where presets live.
+- `06_deliverable/rp500_far_call_api.md`, `rp500_dsp_driver.md`,
+  `rp500_cab_tables.md`, `rp500_preset_dispatch.md`, `rp500_storage.md` —
+  subsystem maps.
+- `06_deliverable/gsp1101_user_cab_path.md`, `gsp1101_parameter_model.md` —
+  the GSP user-cab path and parameter model.
+- `00_master/AUDITOR_GUIDE.md` — how to audit the archive and re-run the checks.
 
 Key images:
 
